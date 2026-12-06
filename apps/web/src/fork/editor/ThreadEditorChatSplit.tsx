@@ -5,7 +5,7 @@ import { lazy, Suspense, useState, type ReactNode } from "react";
 
 import { useProject, useThreadShell } from "../../state/entities";
 import { primaryServerKeybindingsAtom, serverEnvironment } from "../../state/server";
-import { resolveThreadFolder } from "../sidebar/SidebarFileTree";
+import { forkWorkspaceMutationId, resolveThreadFolder } from "../sidebar/SidebarFileTree";
 import { useEditorPaneStore } from "./editorPaneStore";
 import { EditorPaneUnavailable, ForkEditorChatSplit } from "./ForkEditorChatSplit";
 
@@ -78,7 +78,7 @@ function ThreadEditorPane({
           setPendingPath((current) => (pending ? path : current === path ? null : current))
         }
         selectedFilePending={pendingPath === relativePath}
-        workspaceMutationId={null}
+        workspaceMutationId={forkWorkspaceMutationId(thread)}
         hideExplorer
       />
     </Suspense>

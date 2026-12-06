@@ -68,6 +68,10 @@ export function useVerticalSplit(options: VerticalSplitOptions) {
       setDrag(null);
       setDragSize(null);
     },
+    onLostPointerCapture: () => {
+      setDrag(null);
+      setDragSize(null);
+    },
     onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => {
       const delta =
         event.key === "ArrowUp" ? -KEYBOARD_STEP : event.key === "ArrowDown" ? KEYBOARD_STEP : 0;
@@ -77,6 +81,9 @@ export function useVerticalSplit(options: VerticalSplitOptions) {
     },
   } as const;
 
+  /** Caps the top section at render too, so a size saved on a taller window never hides the bottom. */
+  const maxHeight = `calc(100% - ${minRemaining}px)`;
+
   /** `setContainer` is a callback ref for the element whose height bounds the split. */
-  return { size, setContainer, handleProps };
+  return { size, maxHeight, setContainer, handleProps };
 }

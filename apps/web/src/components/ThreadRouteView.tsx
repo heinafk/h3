@@ -256,7 +256,7 @@ export function ThreadRouteView({
       <BackgroundThreadContext value={background}>
         <HiddenThreadContext value={background}>
           {/* [fork] start: Editor Pane above the Chat Pane */}
-          <ThreadEditorChatSplit threadRef={serverThreadRef}>
+          <ThreadEditorChatSplit threadRef={serverThreadRef ?? draftRedirect ?? null}>
             {/* [fork] end */}
             {view}
             {/* [fork] start: Editor Pane above the Chat Pane */}

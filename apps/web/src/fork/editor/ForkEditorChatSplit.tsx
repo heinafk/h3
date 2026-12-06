@@ -26,7 +26,7 @@ export function ForkEditorChatSplit({
   const openPath = useEditorPaneStore((store) =>
     threadKey === null ? null : (store.openFileByThreadKey[threadKey] ?? null),
   );
-  const { size, setContainer, handleProps } = useVerticalSplit({
+  const { size, maxHeight, setContainer, handleProps } = useVerticalSplit({
     storageKey: EDITOR_PANE_SIZE_STORAGE_KEY,
     defaultSize: 360,
     minSize: 120,
@@ -39,7 +39,7 @@ export function ForkEditorChatSplit({
         <section
           aria-label={gt`Editor`}
           className="flex min-h-0 shrink-0 flex-col border-border/60 border-b"
-          style={{ height: size }}
+          style={{ height: size, maxHeight }}
         >
           <div className="flex h-8 shrink-0 items-center gap-2 border-border/60 border-b px-3 text-xs">
             <span className="min-w-0 flex-1 truncate font-mono text-muted-foreground">

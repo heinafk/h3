@@ -16,9 +16,9 @@ function Chat() {
   return <div data-testid="chat">chat</div>;
 }
 
-function MiddlePanel({ threadKey }: { threadKey: string | null }) {
+function MiddlePanel({ threadKey, height = 800 }: { threadKey: string | null; height?: number }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: 800, width: 900 }}>
+    <div style={{ display: "flex", flexDirection: "column", height, width: 900 }}>
       <ForkEditorChatSplit
         threadKey={threadKey}
         renderEditor={(path) => <div data-testid="editor">editing {path}</div>}
@@ -97,5 +97,16 @@ describe("ForkEditorChatSplit", () => {
     expect(
       screen.getByRole("region", { name: "Editor" }).element().getBoundingClientRect().height,
     ).toBe(336);
+  });
+
+  it("keeps the Chat Pane visible when a saved height no longer fits the window", async () => {
+    using _css = withAppCss();
+    using _state = withCleanForkState();
+    localStorage.setItem("h3:editor-pane-height", "700");
+    useEditorPaneStore.setState({ openFileByThreadKey: { t1: "a.ts" } });
+    await using screen = await render(<MiddlePanel threadKey="t1" height={500} />);
+    await expect.element(screen.getByTestId("editor")).toBeVisible();
+    const chat = screen.getByRole("region", { name: "Chat" }).element().getBoundingClientRect();
+    expect(chat.height).toBeGreaterThanOrEqual(190);
   });
 });

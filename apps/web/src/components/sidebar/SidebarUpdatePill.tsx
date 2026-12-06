@@ -50,6 +50,9 @@ import {
   useUpdateEverythingRun,
 } from "./updateEverythingRun";
 import { type ReportLocalUpdateError, useUpdateEverything } from "./useUpdateEverything";
+// [fork] start: offered upstream releases prompt a fork sync instead of a download
+import { isForkSyncState } from "../../fork/updates/forkUpdatePill";
+// [fork] end
 
 type SidebarUpdatePopoverChangeDetails = Parameters<
   NonNullable<ComponentProps<typeof Popover>["onOpenChange"]>
@@ -237,8 +240,11 @@ function SidebarUpdateControl() {
 
   const action = state ? resolveDesktopUpdateButtonAction(state) : "none";
   const isDownloading = state?.status === "downloading";
+  // [fork] start: offered upstream releases prompt a fork sync instead of a download
+  const forkSyncOffer = state ? isForkSyncState(state) : false;
+  // [fork] end
   const localUpdateVersion =
-    state && action !== "none" ? getDesktopUpdateDownloadedVersion(state) : null;
+    state && action !== "none" && !forkSyncOffer ? getDesktopUpdateDownloadedVersion(state) : null;
   const everything = useUpdateEverything(localUpdateVersion, undefined, isConfirmingEverything);
   const checkProviderUpdates = useCheckProviderUpdates();
   const runsEverything = everything.hasUpdates && !isDownloading;

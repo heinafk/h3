@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
 import { withCleanForkState } from "../testing";
 import { useEditorPaneStore } from "../editor/editorPaneStore";
-import { resolveThreadFolder, SidebarFileTree } from "./SidebarFileTree";
+import { forkWorkspaceMutationId, resolveThreadFolder, SidebarFileTree } from "./SidebarFileTree";
 
 const listings: Record<string, readonly ProjectEntry[]> = {
   "/repo": [{ path: "README.md", kind: "file" }],
@@ -56,6 +56,19 @@ describe("resolveThreadFolder", () => {
     expect(resolveThreadFolder({ worktreePath: null }, project)).toBe("/repo");
     expect(resolveThreadFolder({ worktreePath: null }, null)).toBeNull();
     expect(resolveThreadFolder(null, project)).toBeNull();
+  });
+});
+
+describe("forkWorkspaceMutationId", () => {
+  it("changes when the latest run starts and when it settles", () => {
+    expect(forkWorkspaceMutationId(null)).toBeNull();
+    expect(forkWorkspaceMutationId({ latestRun: null })).toBeNull();
+    const running = forkWorkspaceMutationId({ latestRun: { runId: "r1", completedAt: null } });
+    const settled = forkWorkspaceMutationId({
+      latestRun: { runId: "r1", completedAt: "2026-12-06T10:00:00Z" },
+    });
+    const next = forkWorkspaceMutationId({ latestRun: { runId: "r2", completedAt: null } });
+    expect(new Set([running, settled, next]).size).toBe(3);
   });
 });
 

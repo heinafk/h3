@@ -22,7 +22,7 @@ export function ForkSidebarZones({
 }) {
   const gt = useGT();
   const [folded, setFolded] = useLocalStorage(FILES_ZONE_FOLDED_STORAGE_KEY, false, Schema.Boolean);
-  const { size, setContainer, handleProps } = useVerticalSplit({
+  const { size, maxHeight, setContainer, handleProps } = useVerticalSplit({
     storageKey: FILES_ZONE_SIZE_STORAGE_KEY,
     defaultSize: 280,
     minSize: 96,
@@ -35,7 +35,7 @@ export function ForkSidebarZones({
         ref={(node) => setContainer(node?.parentElement ?? null)}
         aria-label={gt`Files`}
         className="flex min-h-0 shrink-0 flex-col"
-        style={folded ? undefined : { height: size }}
+        style={folded ? undefined : { height: size, maxHeight }}
       >
         <button
           type="button"

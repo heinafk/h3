@@ -7,7 +7,7 @@ import { m, type MessageResolver } from "../../i18n/messages";
 const FORK_SYNC_MESSAGE_PREFIX = "New upstream release";
 
 /** The desktop blocked this offer: the release is a signal to sync the fork, not a download. */
-function isForkSyncState(state: DesktopUpdateState): boolean {
+export function isForkSyncState(state: DesktopUpdateState): boolean {
   return (
     state.status === "available" &&
     state.availableVersion !== null &&

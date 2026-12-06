@@ -4,6 +4,8 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { resolveStorage, type StateStorage } from "../../lib/storage";
 
 const EDITOR_PANE_STORAGE_KEY = "h3:editor-pane:v1";
+/** Threads remembered at most; the least recently opened are forgotten first. */
+export const EDITOR_PANE_MAX_THREADS = 200;
 
 interface EditorPaneState {
   /** Thread key → the one file its Editor Pane shows. */
@@ -21,10 +23,15 @@ export function createEditorPaneStore(storage: StateStorage) {
         openFileByThreadKey: {},
         revealId: 0,
         open: (threadKey, relativePath) =>
-          set((state) => ({
-            openFileByThreadKey: { ...state.openFileByThreadKey, [threadKey]: relativePath },
-            revealId: state.revealId + 1,
-          })),
+          set((state) => {
+            // Re-inserting moves the thread to the end, so the oldest entries are first to drop.
+            const { [threadKey]: _previous, ...rest } = state.openFileByThreadKey;
+            const entries = [...Object.entries(rest), [threadKey, relativePath] as const];
+            return {
+              openFileByThreadKey: Object.fromEntries(entries.slice(-EDITOR_PANE_MAX_THREADS)),
+              revealId: state.revealId + 1,
+            };
+          }),
         close: (threadKey) =>
           set((state) => {
             if (!(threadKey in state.openFileByThreadKey)) return state;

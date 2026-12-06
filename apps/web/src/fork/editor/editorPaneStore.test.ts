@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { createMemoryStorage } from "../../lib/storage";
-import { createEditorPaneStore } from "./editorPaneStore";
+import { createEditorPaneStore, EDITOR_PANE_MAX_THREADS } from "./editorPaneStore";
 
 describe("editorPaneStore", () => {
   it("opens one file per thread, replacing the previous one", () => {
@@ -34,5 +34,21 @@ describe("editorPaneStore", () => {
     await reloaded.persist.rehydrate();
 
     expect(reloaded.getState().openFileByThreadKey).toEqual({ "env:a": "src/one.ts" });
+  });
+
+  it("forgets the least recently opened threads past the cap", () => {
+    const store = createEditorPaneStore(createMemoryStorage());
+    for (let index = 0; index <= EDITOR_PANE_MAX_THREADS; index += 1) {
+      store.getState().open(`env:${index}`, "a.ts");
+    }
+    store.getState().open("env:1", "b.ts");
+    store.getState().open("env:new", "c.ts");
+
+    const files = store.getState().openFileByThreadKey;
+    expect(Object.keys(files)).toHaveLength(EDITOR_PANE_MAX_THREADS);
+    expect(files["env:0"]).toBeUndefined();
+    expect(files["env:2"]).toBeUndefined();
+    expect(files["env:1"]).toBe("b.ts");
+    expect(files["env:new"]).toBe("c.ts");
   });
 });

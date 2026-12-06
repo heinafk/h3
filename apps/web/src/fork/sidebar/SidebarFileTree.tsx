@@ -20,17 +20,33 @@ export function resolveThreadFolder(
   return thread.worktreePath ?? project?.workspaceRoot ?? null;
 }
 
+/**
+ * Changes when the thread's latest run starts or settles, so the File Tree and Editor Pane re-read
+ * the files an agent turn may have changed. Coarser than ChatView's per-item id, which needs the
+ * full thread detail.
+ */
+export function forkWorkspaceMutationId(
+  thread: {
+    readonly latestRun: { readonly runId: string; readonly completedAt: string | null } | null;
+  } | null,
+): string | null {
+  const run = thread?.latestRun ?? null;
+  return run === null ? null : `${run.runId}:${run.completedAt ?? "running"}`;
+}
+
 /** The File Tree: the folder's file browser, opening files in the thread's Editor Pane. */
 export function SidebarFileTree({
   environmentId,
   threadKey,
   cwd,
   projectName,
+  workspaceMutationId = null,
 }: {
   environmentId: EnvironmentId;
   threadKey: string;
   cwd: string;
   projectName: string;
+  workspaceMutationId?: string | null;
 }) {
   const selectedPath = useEditorPaneStore((store) => store.openFileByThreadKey[threadKey] ?? null);
   const revealId = useEditorPaneStore((store) => store.revealId);
@@ -44,7 +60,7 @@ export function SidebarFileTree({
         selectedPath={selectedPath}
         selectedPathRevealId={revealId}
         onOpenFile={(relativePath) => useEditorPaneStore.getState().open(threadKey, relativePath)}
-        workspaceMutationId={null}
+        workspaceMutationId={workspaceMutationId}
       />
     </Suspense>
   );
@@ -69,6 +85,7 @@ export function SidebarFilesZone() {
         threadKey={scopedThreadKey(threadRef)}
         cwd={folder}
         projectName={project?.title ?? folder}
+        workspaceMutationId={forkWorkspaceMutationId(thread)}
       />
     ) : null;
   return <ForkSidebarZones files={files} />;
