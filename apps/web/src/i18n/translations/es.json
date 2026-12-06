@@ -22734,5 +22734,13 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Elementos de navegación: ", ["enabled"], " de ", ["total"], " activados"]
+  "4ffc7bec32e0b867": ["Elementos de navegación: ", ["enabled"], " de ", ["total"], " activados"],
+  "c3f2b2c1de8d49a8": "Editor",
+  "8610fc4ff4067d96": "Cerrar editor",
+  "b54f62f447342c40": "Cambiar tamaño del editor",
+  "328b5b93d3b1313b": "Este hilo no tiene una carpeta desde la que abrir archivos.",
+  "bc5e609e39863e3a": "Mostrar archivos",
+  "cc43f5b2d4a985cf": "Plegar archivos",
+  "beabf5f13ec92ce5": "Cambiar tamaño de archivos",
+  "4d321ff78e198938": ["Nueva versión upstream v", ["version"], ": sincroniza tu fork"]
 }

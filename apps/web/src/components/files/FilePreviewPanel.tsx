@@ -177,6 +177,9 @@ interface FilePreviewPanelProps {
   onPendingChange: (relativePath: string, pending: boolean) => void;
   selectedFilePending: boolean;
   workspaceMutationId: string | null;
+  // [fork] start: Editor Pane hides the explorer; the sidebar File Tree replaces it
+  hideExplorer?: boolean;
+  // [fork] end
 }
 
 const MermaidFilePreview = lazy(() =>
@@ -1323,6 +1326,9 @@ function FilePreviewPanelContent({
   onPendingChange,
   selectedFilePending,
   workspaceMutationId,
+  // [fork] start: Editor Pane hides the explorer; the sidebar File Tree replaces it
+  hideExplorer = false,
+  // [fork] end
 }: FilePreviewPanelProps) {
   const relativePath =
     attachment === undefined ? resolveFilePreviewPath(requestedPath, cwd) : requestedPath;
@@ -1398,11 +1404,15 @@ function FilePreviewPanelContent({
   const previewPath = isFolder ? null : relativePath;
   const [explorerOpen, setExplorerOpen] = useState(initialExplorerOpen);
   const [documentActionsSlot, setDocumentActionsSlot] = useState<HTMLElement | null>(null);
-  const showExplorer = shouldShowFileExplorer({
-    relativePath: previewPath,
-    explorerOpen,
-    attachmentOpen: attachment !== undefined,
-  });
+  const showExplorer =
+    // [fork] start: Editor Pane hides the explorer; the sidebar File Tree replaces it
+    !hideExplorer &&
+    // [fork] end
+    shouldShowFileExplorer({
+      relativePath: previewPath,
+      explorerOpen,
+      attachmentOpen: attachment !== undefined,
+    });
   const [renderMarkdownPreferred, setRenderMarkdownPreferred] = useLocalStorage(
     RENDER_MARKDOWN_STORAGE_KEY,
     false,
@@ -1798,7 +1808,11 @@ function FilePreviewPanelContent({
           ) : null}
           {/* Document previews render their actions here instead of a second header row. */}
           <div ref={setDocumentActionsSlot} className="contents" />
-          {!isHostFile && previewPath !== null ? (
+          {!isHostFile &&
+          previewPath !== null &&
+          // [fork] start: Editor Pane hides the explorer; the sidebar File Tree replaces it
+          !hideExplorer ? (
+            // [fork] end
             <FileSurfaceAction
               label={explorerOpen ? gt`Hide file explorer` : gt`Show file explorer`}
               pressed={explorerOpen}

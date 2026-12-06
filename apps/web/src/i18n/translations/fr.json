@@ -22845,5 +22845,13 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Éléments de navigation : ", ["enabled"], " sur ", ["total"], " activés"]
+  "4ffc7bec32e0b867": ["Éléments de navigation : ", ["enabled"], " sur ", ["total"], " activés"],
+  "c3f2b2c1de8d49a8": "Éditeur",
+  "8610fc4ff4067d96": "Fermer l’éditeur",
+  "b54f62f447342c40": "Redimensionner l’éditeur",
+  "328b5b93d3b1313b": "Ce fil n’a pas de dossier depuis lequel ouvrir des fichiers.",
+  "bc5e609e39863e3a": "Afficher les fichiers",
+  "cc43f5b2d4a985cf": "Replier les fichiers",
+  "beabf5f13ec92ce5": "Redimensionner les fichiers",
+  "4d321ff78e198938": ["Nouvelle version upstream v", ["version"], ": synchronisez votre fork"]
 }

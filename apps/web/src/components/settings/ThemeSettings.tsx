@@ -53,6 +53,9 @@ import {
   type ThemeMode,
 } from "./ThemePreviewCircles";
 import { ThemeWireframe } from "./ThemeWireframe";
+// [fork] start: H3 theme preset and default
+import { FORK_THEMES } from "../../fork/themes/h3Theme";
+// [fork] end
 import { T, useGT, plural, part } from "gt-react";
 
 const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
@@ -61,6 +64,9 @@ const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
   OCEAN_THEME,
   EMBER_THEME,
   IRIS_THEME,
+  // [fork] start: H3 theme preset and default
+  ...FORK_THEMES,
+  // [fork] end
 ];
 
 function collectionVariantLabels(themes: ReadonlyArray<ThemeDefinition>): ReadonlyArray<string> {

@@ -211,6 +211,16 @@
         };
         // Same precedence as getThemeDefinition: saved custom themes, then published ones.
         const findCustomTheme = (themeId) => {
+          // [fork] start: H3 theme preset and default (mirrors src/fork/themes/h3Theme.ts)
+          if (themeId === "h3") {
+            return {
+              id: "h3",
+              label: "H3",
+              appearance: "dark",
+              colors: { canvas: "#0f1115", text: "#e6e8ee", accent: "#2dd4bf", chrome: "#0c0e12" },
+            };
+          }
+          // [fork] end
           if (RESERVED_THEME_IDS.includes(themeId)) return null;
           return (
             findStoredTheme(CUSTOM_THEMES_STORAGE_KEY, themeId) ??
@@ -219,7 +229,9 @@
         };
 
         try {
-          const storedTheme = window.localStorage.getItem("t3code:theme");
+          // [fork] start: H3 theme preset and default
+          const storedTheme = window.localStorage.getItem("t3code:theme") ?? "h3";
+          // [fork] end
           const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           const LEGACY_THEME_IDS = {
             "t3-chat-dark": "t3-chat",

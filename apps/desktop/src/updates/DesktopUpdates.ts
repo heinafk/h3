@@ -61,6 +61,13 @@ import {
   reduceDesktopUpdateStateOnUpdateAvailable,
   resolveNotAppliedInstallVersion,
 } from "./updateMachine.ts";
+// [fork] start: block download and install; the user syncs the fork instead
+import {
+  ForkBlocksUpdateInstall,
+  reduceDesktopUpdateStateOnForkBlock,
+  withForkSyncMessage,
+} from "../fork/forkUpdateBlock.ts";
+// [fork] end
 
 const CHANNEL_CHANGE_RETRY_DELAY = Duration.seconds(1);
 const CHANNEL_CHANGE_RETRIES = 30;
@@ -389,6 +396,9 @@ function isArm64HostRunningIntelBuild(runtimeInfo: DesktopRuntimeInfo): boolean 
 
 /** @public */
 export const make = Effect.gen(function* () {
+  // [fork] start: block download and install; the user syncs the fork instead
+  const forkBlocksUpdateInstall = yield* ForkBlocksUpdateInstall;
+  // [fork] end
   const config = yield* DesktopConfig.DesktopConfig;
   const pool = yield* DesktopBackendPool.DesktopBackendPool;
   const sshEnvironment = yield* DesktopSshEnvironment.DesktopSshEnvironment;
@@ -444,12 +454,16 @@ export const make = Effect.gen(function* () {
     Effect.flatMap((state) => electronWindow.sendAll(IpcChannels.UPDATE_STATE_CHANNEL, state)),
   );
 
-  const setState = (state: DesktopUpdateState): Effect.Effect<void> =>
-    stateMutex
+  const setState = (offered: DesktopUpdateState): Effect.Effect<void> => {
+    // [fork] start: block download and install; the user syncs the fork instead
+    const state = forkBlocksUpdateInstall ? withForkSyncMessage(offered) : offered;
+    // [fork] end
+    return stateMutex
       .withPermits(1)(
         Ref.set(updateStateRef, state).pipe(Effect.andThen(PubSub.publish(stateChanges, state))),
       )
       .pipe(Effect.andThen(emitState));
+  };
 
   const updateState = (
     f: (state: DesktopUpdateState) => DesktopUpdateState,
@@ -682,6 +696,12 @@ export const make = Effect.gen(function* () {
     refresh: boolean,
     minimumVersion?: string,
   ) {
+    // [fork] start: block download and install; the user syncs the fork instead
+    if (forkBlocksUpdateInstall) {
+      yield* updateState(reduceDesktopUpdateStateOnForkBlock);
+      return { accepted: false, completed: false };
+    }
+    // [fork] end
     const admission = yield* Effect.scoped(
       admitAfterCheck(
         Effect.gen(function* () {
@@ -1051,6 +1071,17 @@ export const make = Effect.gen(function* () {
   const installWithExpectedVersion = Effect.fn("desktop.updates.install")(function* (
     expectedVersion?: string,
   ) {
+    // [fork] start: block download and install; the user syncs the fork instead
+    if (forkBlocksUpdateInstall) {
+      yield* updateState(reduceDesktopUpdateStateOnForkBlock);
+      return {
+        accepted: false,
+        completed: false,
+        failed: false,
+        state: yield* Ref.get(updateStateRef),
+      };
+    }
+    // [fork] end
     if (yield* Ref.get(desktopState.quitting)) {
       return {
         accepted: false,

@@ -81,6 +81,9 @@ import * as DesktopWindow from "./window/DesktopWindow.ts";
 import * as DesktopWslBackend from "./wsl/DesktopWslBackend.ts";
 import * as DesktopWslEnvironment from "./wsl/DesktopWslEnvironment.ts";
 import * as DesktopWslServerTree from "./wsl/DesktopWslServerTree.ts";
+// [fork] start: block download and install; the user syncs the fork instead
+import { layerForkBlocksUpdateInstall } from "./fork/forkUpdateBlock.ts";
+// [fork] end
 
 if (process.argv.includes("--version")) {
   try {
@@ -224,6 +227,9 @@ const layerDesktopApplication = Layer.mergeAll(
       Layer.provide(DesktopUpdatePolicy.layer),
       // The same layer as the foundation's, so the policy is still read once.
       Layer.provide(DesktopManagedPolicy.layer),
+      // [fork] start: block download and install; the user syncs the fork instead
+      Layer.provide(layerForkBlocksUpdateInstall),
+      // [fork] end
     ),
   ),
   // Updates closes the same tunnels the SSH IPC opens before quitAndInstall.

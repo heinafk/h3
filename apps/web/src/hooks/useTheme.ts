@@ -25,6 +25,9 @@ import {
   type ThemeHalves,
   type ThemePreferenceMode,
 } from "../themePalette";
+// [fork] start: H3 theme preset and default
+import { FORK_DEFAULT_THEME } from "../fork/themes/h3Theme";
+// [fork] end
 
 type Theme = ThemePreference;
 type ThemeSnapshot = {
@@ -199,7 +202,9 @@ export function readThemePreference(): Theme {
   if (raw !== null && isKnownThemePreference(raw)) {
     return canonicalThemePreference(raw);
   }
-  return DEFAULT_THEME_SNAPSHOT.theme;
+  // [fork] start: H3 theme preset and default
+  return FORK_DEFAULT_THEME;
+  // [fork] end
 }
 
 function writeThemePreference(theme: Theme): void {

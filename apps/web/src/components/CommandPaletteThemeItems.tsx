@@ -7,6 +7,9 @@ import { useCustomThemes } from "../hooks/useCustomThemes";
 import { useEnvironmentThemeDefinitions } from "../hooks/useEnvironmentTheme";
 import { useTheme } from "../hooks/useTheme";
 import { getThemeDefinition } from "../themePalette";
+// [fork] start: H3 theme preset and default
+import { FORK_THEMES } from "../fork/themes/h3Theme";
+// [fork] end
 import {
   ADDON_ICON_CLASS,
   ITEM_ICON_CLASS,
@@ -45,7 +48,14 @@ function useThemeCards() {
   const seen = new Set<string>();
   return [
     ...STANDARD_THEME_CARDS.map((card) => ({ ...card, id: null })),
-    ...[...BUILT_IN_THEMES, ...customThemes, ...environmentThemes]
+    ...[
+      ...BUILT_IN_THEMES,
+      // [fork] start: H3 theme preset and default
+      ...FORK_THEMES,
+      // [fork] end
+      ...customThemes,
+      ...environmentThemes,
+    ]
       .filter((definition) => {
         if (seen.has(definition.id)) return false;
         seen.add(definition.id);

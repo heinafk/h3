@@ -1,4 +1,7 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+// [fork] start: Files Zone above the Threads Zone
+import { SidebarFilesZone } from "../fork/sidebar/SidebarFileTree";
+// [fork] end
 import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { m } from "../i18n/messages";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
@@ -3254,6 +3257,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
+      {/* [fork] start: Files Zone above the Threads Zone */}
+      <SidebarFilesZone />
+      {/* [fork] end */}
       <SidebarContent
         ref={sidebarContentRef}
         className="min-h-full"

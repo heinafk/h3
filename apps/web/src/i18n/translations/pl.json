@@ -24371,5 +24371,13 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Elementy nawigacji: włączone ", ["enabled"], " z ", ["total"]]
+  "4ffc7bec32e0b867": ["Elementy nawigacji: włączone ", ["enabled"], " z ", ["total"]],
+  "c3f2b2c1de8d49a8": "Edytor",
+  "8610fc4ff4067d96": "Zamknij edytor",
+  "b54f62f447342c40": "Zmień rozmiar edytora",
+  "328b5b93d3b1313b": "Ten wątek nie ma folderu, z którego można otwierać pliki.",
+  "bc5e609e39863e3a": "Pokaż pliki",
+  "cc43f5b2d4a985cf": "Zwiń pliki",
+  "beabf5f13ec92ce5": "Zmień rozmiar plików",
+  "4d321ff78e198938": ["Nowe wydanie upstream v", ["version"], ": zsynchronizuj swój fork"]
 }

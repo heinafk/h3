@@ -9,6 +9,9 @@ import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "../i18n/messages";
 import { channelSwitchLabel } from "./sidebar/updateEverything.logic";
+// [fork] start: offered upstream releases prompt a fork sync instead of a download
+import { getForkSyncTooltip } from "../fork/updates/forkUpdatePill";
+// [fork] end
 
 export type DesktopUpdateButtonAction = "download" | "install" | "none";
 
@@ -115,6 +118,10 @@ export function getDesktopUpdateButtonTooltip(
   state: DesktopUpdateState,
   resolve: MessageResolver = m,
 ): string {
+  // [fork] start: offered upstream releases prompt a fork sync instead of a download
+  const forkSyncTooltip = getForkSyncTooltip(state, resolve);
+  if (forkSyncTooltip !== null) return forkSyncTooltip;
+  // [fork] end
   if (
     state.notAppliedVersion !== undefined &&
     (state.status === "available" || state.status === "downloaded") &&

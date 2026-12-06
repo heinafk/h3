@@ -9,6 +9,9 @@ import { T } from "gt-react";
 import { useEffect, useState } from "react";
 
 import ChatView from "./ChatView";
+// [fork] start: Editor Pane above the Chat Pane
+import { ThreadEditorChatSplit } from "../fork/editor/ThreadEditorChatSplit";
+// [fork] end
 import { BackgroundThreadContext, HiddenThreadContext } from "./chat/backgroundThread";
 import { Button } from "./ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
@@ -251,7 +254,15 @@ export function ThreadRouteView({
       inert={background}
     >
       <BackgroundThreadContext value={background}>
-        <HiddenThreadContext value={background}>{view}</HiddenThreadContext>
+        <HiddenThreadContext value={background}>
+          {/* [fork] start: Editor Pane above the Chat Pane */}
+          <ThreadEditorChatSplit threadRef={serverThreadRef}>
+            {/* [fork] end */}
+            {view}
+            {/* [fork] start: Editor Pane above the Chat Pane */}
+          </ThreadEditorChatSplit>
+          {/* [fork] end */}
+        </HiddenThreadContext>
       </BackgroundThreadContext>
       {background ? null : redirect}
     </SidebarInset>

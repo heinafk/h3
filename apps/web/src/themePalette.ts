@@ -30,6 +30,9 @@ import {
   contextChipColorVariable,
   type ContextChipAccentKind,
 } from "./lib/contextChipAccents";
+// [fork] start: H3 theme preset and default
+import { FORK_THEMES } from "./fork/themes/h3Theme";
+// [fork] end
 
 import { m } from "./i18n/messages";
 import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
@@ -1274,7 +1277,12 @@ export function updateThemeColorFamily(
   }
 }
 
-const BUILT_IN_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = BUILT_IN_THEMES;
+const BUILT_IN_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = [
+  ...BUILT_IN_THEMES,
+  // [fork] start: H3 theme preset and default
+  ...FORK_THEMES,
+  // [fork] end
+];
 
 export function getThemeDefinition(theme: ThemePreference): ThemeDefinition | null {
   const themeId = themeIdFromPreference(theme);

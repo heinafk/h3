@@ -22587,5 +22587,13 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Navigeringsposter: ", ["enabled"], " av ", ["total"], " på"]
+  "4ffc7bec32e0b867": ["Navigeringsposter: ", ["enabled"], " av ", ["total"], " på"],
+  "c3f2b2c1de8d49a8": "Redigerare",
+  "8610fc4ff4067d96": "Stäng redigeraren",
+  "b54f62f447342c40": "Ändra storlek på redigeraren",
+  "328b5b93d3b1313b": "Den här tråden har ingen mapp att öppna filer från.",
+  "bc5e609e39863e3a": "Visa filer",
+  "cc43f5b2d4a985cf": "Fäll ihop filer",
+  "beabf5f13ec92ce5": "Ändra storlek på filer",
+  "4d321ff78e198938": ["Ny upstream-version v", ["version"], ": synka din fork"]
 }
