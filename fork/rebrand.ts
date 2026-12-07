@@ -510,6 +510,22 @@ const TEST_EXPECTATION_RULES: readonly Rule[] = [
   ),
   // Server and provider packages (SERVER_RENAMED_FILES).
   expectation(
+    "apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.test.ts",
+    '"Codex 0.144.3 does not work with this T3 Code release. Update Codex to >=0.159.0, then retry."',
+  ),
+  expectation(
+    "apps/server/src/orchestration-v2/Adapters/OpenCode2AdapterV2.test.ts",
+    '"OpenCode is waiting on a request T3 Code couldn\'t answer."',
+  ),
+  expectation(
+    "apps/server/src/orchestration-v2/ProviderTurnStartService.test.ts",
+    '"T3 Code could not start this turn. Send the message again; if it keeps failing, check the server logs."',
+  ),
+  expectation(
+    "apps/server/src/provider/CodexChatGptAuth.test.ts",
+    'assert.strictEqual(first.searchParams.get("agent_name_hint"), "T3 Code");',
+  ),
+  expectation(
     "packages/provider-core/src/server/maintenanceResolver.test.ts",
     '"Version 2.1.117 is out. T3 Code runs /Applications/Tool.app/',
   ),
