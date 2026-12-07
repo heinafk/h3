@@ -857,7 +857,8 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
-  it.effect("packages the macOS preview's PR bundle as untrusted", () =>
+  // [fork] quarantine: #9 reads desktop-macos-preview-publish.yml, which H3 deletes
+  it.effect.skip("packages the macOS preview's PR bundle as untrusted", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;

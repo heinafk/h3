@@ -1,0 +1,31 @@
+{
+  "$comment": "Upstream files that read .github/workflows/*, which H3 deletes. Sync's workflows step (node fork/sync.ts --drop-workflows) deletes each `delete` file and applies each `replace` (first `from` becomes `to`; applied once the file contains `to`; a missing `from` fails loudly). Keep the cut as narrow as possible. See fork/SYNC.md.",
+  "delete": [
+    {
+      "file": ".github/scripts/relay-state-output.test.cjs",
+      "reason": "Tests a step of release.yml (relay deploy). Also run by scripts/release-smoke.ts, which H3 does not use."
+    },
+    {
+      "file": ".github/scripts/vercel-deployment-output.test.cjs",
+      "reason": "Tests deploy steps of release.yml and web-preview.yml."
+    },
+    {
+      "file": ".github/scripts/workflow-credentials.test.cjs",
+      "reason": "Tests credentials in release and mobile/web preview workflows; reads them at load time."
+    }
+  ],
+  "replace": [
+    {
+      "file": "scripts/build-desktop-artifact.test.ts",
+      "from": "  it.effect(\"packages the macOS preview's PR bundle as untrusted\", () =>",
+      "to": "  // [fork] quarantine: #9 reads desktop-macos-preview-publish.yml, which H3 deletes\n  it.effect.skip(\"packages the macOS preview's PR bundle as untrusted\", () =>",
+      "reason": "Reads .github/workflows/desktop-macos-preview-publish.yml."
+    },
+    {
+      "file": "scripts/notify-discord-release.test.ts",
+      "from": "  it.effect(\"passes the published nightly body from the workflow to ordered sends\", () =>",
+      "to": "  // [fork] quarantine: #9 reads release.yml, which H3 deletes\n  it.effect.skip(\"passes the published nightly body from the workflow to ordered sends\", () =>",
+      "reason": "Reads .github/workflows/release.yml."
+    }
+  ]
+}
