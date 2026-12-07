@@ -5,6 +5,8 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeTest from "node:test";
 
+import { RULES as REAL_RULES } from "./rebrand.ts";
+
 const SCRIPT = NodePath.join(import.meta.dirname, "rebrand.ts");
 const REPO_ROOT = NodePath.join(import.meta.dirname, "..");
 
@@ -29,6 +31,60 @@ const RULES = [
   },
 ];
 
+// Snippets copied from Upstream v0.1.14, around the server home Rebrand edits: the default T3
+// home (~/.t3) of the desktop app, the server and dev-runner, dev-runner's seed from
+// ~/.t3/userdata, and Upstream's tests of them.
+const SERVER_HOME_FILES: Record<string, string> = {
+  "apps/desktop/src/app/DesktopStatePaths.ts": [
+    "  return Option.getOrElse(normalizeConfiguredBaseDir(input.t3Home), () =>",
+    '    input.joinPath(input.homeDirectory, ".t3"),',
+    "  );",
+    "",
+  ].join("\n"),
+  "apps/server/src/os-jank.ts": [
+    "  if (!raw || raw.trim().length === 0) {",
+    '    return join(yield* HostProcess.HomeDirectory, ".t3");',
+    "  }",
+    "",
+  ].join("\n"),
+  "apps/server/src/cli/browser.ts": [
+    '  const home = entry.trim().split(":")[5];',
+    "  const path = yield* Path.Path;",
+    '  return home ? path.join(home, ".t3") : yield* resolveBaseDir(undefined);',
+    "",
+  ].join("\n"),
+  "scripts/dev-runner.ts": [
+    "export const DEFAULT_T3_HOME = Effect.map(Effect.service(Path.Path), (path) =>",
+    '  path.join(NodeOS.homedir(), ".t3"),',
+    ");",
+    '  const isLiveHome = resolvedBaseDir === path.join(yield* HostProcess.HomeDirectory, ".t3");',
+    '    const source = path.join(yield* HostProcess.HomeDirectory, ".t3", "userdata", "statev2.sqlite");',
+    "  yield* prepareFirstStart({",
+    "    mode: input.mode,",
+    "    seed: input.seed !== false,",
+    "    worktreeHome: baseDir === worktreeHome ? worktreeHome : undefined,",
+    '  seed: Flag.Boolean("seed").pipe(',
+    "    Flag.withDescription(",
+    '      "Seed an empty worktree database from ~/.t3 on first start (read-only, via migrate-dev-db) if the source is at most 500 MiB. On by default; --no-seed or T3CODE_DEV_SEED=0 skips it.",',
+    "    ),",
+    "",
+  ].join("\n"),
+  "apps/desktop/src/app/DesktopEnvironment.test.ts": [
+    '      assert.equal(development.stateDir, "/Users/alice/.t3/dev");',
+    '      assert.equal(production.stateDir, "/Users/alice/.t3/userdata");',
+    "",
+  ].join("\n"),
+  "scripts/dev-runner.test.ts": [
+    "        // An explicit ~/.t3 would put state in the live userdata; leaving it implicit selects ~/.t3/dev.",
+    '        assert.equal(yield* homeFor("~/.t3"), undefined);',
+    '        assert.equal(yield* homeFor("/home/dev/.t3/"), undefined);',
+    '      it.effect("seeds a worktree database from ~/.t3 only when it has none", () =>',
+    "          const [seedArgs] = yield* spawnedArgs(undefined);",
+    '          assert.includeMembers([...(seedArgs ?? [])], ["--base-dir", path.join(root, ".t3")]);',
+    "",
+  ].join("\n"),
+};
+
 // Snippets copied from Upstream v0.1.14, around the places Rebrand edits.
 const UPSTREAM_FILES: Record<string, string> = {
   "apps/web/src/branding.ts": [
@@ -47,6 +103,11 @@ const UPSTREAM_FILES: Record<string, string> = {
     "",
   ].join("\n"),
 };
+
+// The real rules that edit the given fixture files, for testing them on Upstream snippets.
+function realRulesFor(files: Record<string, string>): readonly object[] {
+  return REAL_RULES.filter((rule) => "file" in rule && rule.file in files);
+}
 
 function makeTree(
   t: NodeTest.TestContext,
@@ -104,6 +165,40 @@ NodeTest.describe("rebrand", () => {
       read(root, "apps/web/src/branding.ts"),
       /APP_BASE_NAME = injectedDesktopAppBranding\?\.baseName \?\? "H3"; \/\/ \[fork\]/,
     );
+
+    const checked = rebrand(root, "--check");
+    NodeAssert.equal(checked.code, 0, checked.stdout + checked.stderr);
+  });
+
+  NodeTest.it("moves the server home to ~/.h3 and never seeds from ~/.t3", (t) => {
+    const root = makeTree(t, SERVER_HOME_FILES, realRulesFor(SERVER_HOME_FILES));
+
+    const applied = rebrand(root);
+
+    NodeAssert.equal(applied.code, 0, applied.stderr);
+    for (const path of [
+      "apps/desktop/src/app/DesktopStatePaths.ts",
+      "apps/server/src/os-jank.ts",
+      "apps/server/src/cli/browser.ts",
+      "apps/desktop/src/app/DesktopEnvironment.test.ts",
+    ]) {
+      NodeAssert.doesNotMatch(read(root, path), /\.t3\b/, path);
+      NodeAssert.match(read(root, path), /\.h3/, path);
+    }
+    const devRunner = read(root, "scripts/dev-runner.ts");
+    NodeAssert.match(devRunner, /path\.join\(NodeOS\.homedir\(\), "\.h3"\)/);
+    NodeAssert.match(devRunner, /isLiveHome = .*HostProcess\.HomeDirectory, "\.h3"\)/);
+    NodeAssert.match(devRunner, /^    seed: false,/m);
+    NodeAssert.doesNotMatch(devRunner, /seed: input\.seed/);
+    NodeAssert.doesNotMatch(devRunner, /Seed an empty worktree database from ~\/\.t3/);
+    const devRunnerTest = read(root, "scripts/dev-runner.test.ts");
+    NodeAssert.match(devRunnerTest, /homeFor\("~\/\.h3"\), undefined/);
+    NodeAssert.match(devRunnerTest, /homeFor\("\/home\/dev\/\.h3\/"\), undefined/);
+    NodeAssert.match(
+      devRunnerTest,
+      /assert\.deepStrictEqual\(yield\* spawnedArgs\(undefined\), \[\]\);/,
+    );
+    NodeAssert.doesNotMatch(devRunnerTest, /seedArgs/);
 
     const checked = rebrand(root, "--check");
     NodeAssert.equal(checked.code, 0, checked.stdout + checked.stderr);
