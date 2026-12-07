@@ -214,6 +214,39 @@ const REFLOWED_MESSAGE_RULES: readonly Rule[] = [
   },
 ];
 
+// Upstream draws its name as the "T3" wordmark followed by the word "Code". The wordmark now
+// reads "H3", so the trailing "Code" goes.
+const WORDMARK_RULES: readonly Rule[] = [
+  {
+    kind: "replace",
+    file: "apps/web/src/components/ui/standalone-page.tsx",
+    from: [
+      '<T3Wordmark className="h-3 w-auto shrink-0 text-foreground" aria-hidden />',
+      "{/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}",
+      '<span className="text-lg font-medium tracking-tight">Code</span>',
+    ].join("\n"),
+    to: '<T3Wordmark className="h-3 w-auto shrink-0 text-foreground" aria-hidden />',
+  },
+  {
+    kind: "replace",
+    file: "apps/web/src/components/sidebar/SidebarChrome.tsx",
+    from: [
+      '<T3Wordmark aria-label="H3" className="h-[1cap] w-auto shrink-0" />',
+      "<span",
+      "className={cn(",
+      '"truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",',
+      'onBackdrop ? "text-white/70" : "text-muted-foreground",',
+      ")}",
+      ">",
+      "{/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}",
+      '{"Code"}',
+      "</span>",
+    ].join("\n"),
+    // Same colours the brand link already sets, so `onBackdrop` stays in use.
+    to: '<T3Wordmark\n aria-label="H3"\n className={cn("h-[1cap] w-auto shrink-0", onBackdrop ? "text-white" : "text-foreground")}\n />',
+  },
+];
+
 // Placeholder icons from fork/icons/generate.ts over every Upstream icon dev:web and dev:desktop
 // can show, for all three channels (dev, nightly, prod), plus the dev copies in apps/web/public.
 function iconSwaps(dir: string, app: string, web: string, extraLayers: readonly string[]): Rule[] {
@@ -541,6 +574,7 @@ const RULES: readonly Rule[] = [
     from: '<T3Wordmark aria-label="T3"',
     to: '<T3Wordmark aria-label="H3"',
   },
+  ...WORDMARK_RULES,
   ...ICON_RULES,
   ...TEST_EXPECTATION_RULES,
 ];
@@ -614,9 +648,10 @@ const T3_ICON_HASHES: Readonly<Record<string, string>> = {
 };
 const ICON_EXTENSIONS: readonly string[] = [".png", ".ico", ".icns", ".svg", ".webp"];
 
-// Folders that are not part of the source tree (dependencies, git, build output, worktrees).
+// Folders that are not part of the source tree (dependencies, VCS, dev data, build output, worktrees).
 const SKIPPED_DIRS: readonly string[] = [
   ".git",
+  ".t3",
   ".claude",
   "node_modules",
   ".pnpm-store",
@@ -838,8 +873,11 @@ function planRule(
     const target = content === undefined ? undefined : findLoosely(content, rule.from);
     if (content === undefined) {
       problems.push({ file: rule.file, message: "file is missing" });
-    } else if (findLoosely(content, rule.to) !== undefined) {
-      // applied
+    } else if (
+      findLoosely(content, rule.to) !== undefined &&
+      (target === undefined || rule.to.includes(rule.from.trim()))
+    ) {
+      // applied: `to` is there, and `from` is gone unless `to` inserts around it
     } else if (rule.guard !== undefined && findLoosely(content, rule.guard) !== undefined) {
       problems.push({
         file: rule.file,

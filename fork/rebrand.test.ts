@@ -262,6 +262,29 @@ NodeTest.describe("rebrand", () => {
     NodeAssert.doesNotMatch(again.stdout, /rebranded/);
   });
 
+  NodeTest.it("drops text when a rule's replacement is a part of its target", (t) => {
+    const rules = [
+      {
+        kind: "replace",
+        file: "apps/web/src/Brand.tsx",
+        from: "<Wordmark />\n      <span>Code</span>",
+        to: "<Wordmark />",
+      },
+    ];
+    const root = makeTree(
+      t,
+      { "apps/web/src/Brand.tsx": "<b>\n      <Wordmark />\n      <span>Code</span>\n</b>\n" },
+      rules,
+    );
+
+    const applied = rebrand(root);
+    const again = rebrand(root);
+
+    NodeAssert.equal(applied.code, 0, applied.stderr);
+    NodeAssert.equal(read(root, "apps/web/src/Brand.tsx"), "<b>\n      <Wordmark />\n</b>\n");
+    NodeAssert.doesNotMatch(again.stdout, /rebranded/);
+  });
+
   NodeTest.it("still counts an edit as applied after the formatter re-wraps it", (t) => {
     const rules = [
       {
