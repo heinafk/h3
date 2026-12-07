@@ -522,6 +522,44 @@ const TEST_EXPECTATION_RULES: readonly Rule[] = [
     '"T3 Code could not start this turn. Send the message again; if it keeps failing, check the server logs."',
   ),
   expectation(
+    "apps/server/src/provider/Drivers/AntigravityDriver.test.ts",
+    '["1.4.5", "does not work with this T3 Code release"],',
+  ),
+  expectation(
+    "apps/server/src/provider/Drivers/AntigravityDriver.test.ts",
+    '["1.5.0", "only serves allowlisted editors, not T3 Code"],',
+  ),
+  expectation(
+    "apps/server/src/cli/update.test.ts",
+    'assert.equal(error.message, "Example Corp manages T3 Code updates.");',
+  ),
+  expectation(
+    "apps/server/src/cli/update.test.ts",
+    '"Example Corp manages T3 Code updates. Only stable releases can be installed.",',
+  ),
+  expectation(
+    "apps/server/src/cloud/selfUpdate.test.ts",
+    ').toBe("Example Corp manages T3 Code updates.");',
+  ),
+  expectation(
+    "apps/server/src/cloud/selfUpdate.test.ts",
+    ').toBe("Example Corp manages T3 Code updates. Only stable releases can be installed.");',
+  ),
+  expectation(
+    "apps/server/src/peer/PeerMcpClient.test.ts",
+    "says: [/answered HTTP 502 instead of T3 Code/,",
+  ),
+  expectation(
+    "apps/server/src/peer/PeerMcpClient.test.ts",
+    "says: [/answered HTTP 524 instead of T3 Code/,",
+  ),
+  expectation("apps/server/src/startupAccess.test.ts", '"T3 Code server is ready.",'),
+  expectation("apps/server/src/cli/doctor.test.ts", "`Stop T3 Code server process ${state.pid},"),
+  expectation(
+    "apps/server/src/orchestration-v2/ProviderAdapterRegistry.test.ts",
+    '"0.100.0 does not work with this T3 Code release"',
+  ),
+  expectation(
     "apps/server/src/provider/CodexChatGptAuth.test.ts",
     'assert.strictEqual(first.searchParams.get("agent_name_hint"), "T3 Code");',
   ),
@@ -793,6 +831,13 @@ export const RULES: readonly Rule[] = [
   { kind: "rename", from: "T3 Code", to: "H3", files: DESKTOP_RENAMED_FILES },
   { kind: "rename", from: "T3 Code", to: "H3", files: CLIENT_PACKAGE_RENAMED_FILES },
   { kind: "rename", from: "T3 Code", to: "H3", files: SERVER_RENAMED_FILES },
+  // The OpenCode replay fixture records the session title the server sends.
+  {
+    kind: "rename",
+    from: "T3 Code",
+    to: "H3",
+    files: ["apps/server/src/textGeneration/OpenCode2TextGeneration.fixture.ts"],
+  },
   ...CATALOG_RULES,
   ...REFLOWED_MESSAGE_RULES,
   {
