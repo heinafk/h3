@@ -11,6 +11,72 @@ const REPO_ROOT = NodePath.join(import.meta.dirname, "..");
 const NOTICE =
   "**H3** is my personal, unofficial fork of T3 Code. I customize it and add features I want on top of the T3 Code source. H3 is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.";
 
+// Snippets copied from Upstream v0.1.14, around the desktop identity Rebrand edits: the data
+// folders under the OS app-data directory, the app user-model id, and Upstream's tests of them.
+const DESKTOP_IDENTITY_FILES: Record<string, string> = {
+  "apps/desktop/src/app/DesktopUserData.ts": [
+    "    const names = input.isDevelopment",
+    '      ? { current: "t3code-dev", legacy: "T3 Code (Dev)" }',
+    '      : { current: "t3code-v2", legacy: "T3 Code (Alpha)" };',
+    "    const destinationPath = path.join(input.appDataDirectory, names.current);",
+    "    const sourceState = (yield* inspect(legacyState))",
+    "      ? legacyState",
+    '      : path.join(input.appDataDirectory, "t3code", "Local State");',
+    "",
+  ].join("\n"),
+  "apps/desktop/src/app/DesktopLegacyLocalStorage.ts": [
+    'const MARKER_FILE_NAME = "v1-local-storage-imported";',
+    'const V1_PROFILE_NAMES = ["T3 Code (Alpha)", "t3code"];',
+    "",
+  ].join("\n"),
+  "apps/desktop/src/backend/DesktopBackendRecovery.ts": [
+    'const directoryName = "t3code-backend-recovery";',
+    "const maxRecordBytes = 512;",
+    "",
+  ].join("\n"),
+  "apps/desktop/src/app/DesktopEnvironment.ts": [
+    "    appUserModelId: Option.getOrElse(config.appUserModelIdOverride, () =>",
+    '      isDevelopment ? "com.t3tools.t3code.dev" : "com.t3tools.t3code",',
+    "    ),",
+    "",
+  ].join("\n"),
+  "apps/desktop/src/app/DesktopUserData.test.ts": [
+    'it.effect.each(["t3code", "T3 Code (Alpha)"])(',
+    '      const destination = path.join(directory, "t3code-v2");',
+    '      yield* fs.makeDirectory(path.join(directory, "T3 Code (Alpha)"), { recursive: true });',
+    "",
+  ].join("\n"),
+  "apps/desktop/src/app/DesktopAppIdentity.test.ts": [
+    "                    input.legacyPathExists === true && /T3 Code \\((Alpha|Dev)\\)/.test(path),",
+    '        assert.equal(userDataPath, "/Users/alice/Library/Application Support/t3code-v2");',
+    "",
+  ].join("\n"),
+  "apps/desktop/src/app/DesktopClerk.test.ts": [
+    '      name: "packaged macOS",',
+    "      isDevelopment: false,",
+    '      platform: "darwin" as const,',
+    '      userData: "/tmp/app-data/t3code-v2",',
+    "    },",
+    "    {",
+    '      name: "packaged Windows",',
+    "      isDevelopment: false,",
+    '      platform: "win32" as const,',
+    '      userData: "/tmp/app-data/t3code-v2",',
+    "    },",
+    "    {",
+    '      name: "development",',
+    "      isDevelopment: true,",
+    '      platform: "win32" as const,',
+    '      userData: "/tmp/app-data/t3code-dev",',
+    '          "setPath:userData:/tmp/app-data/t3code-v2",',
+    "",
+  ].join("\n"),
+  "apps/desktop/src/backend/DesktopBackendRecovery.test.ts": [
+    '      const records = NodePath.join(appDataDirectory, "t3code-backend-recovery");',
+    "",
+  ].join("\n"),
+};
+
 // Snippets copied from Upstream v0.1.14, around the places Rebrand edits.
 const UPSTREAM_FILES: Record<string, string> = {
   "apps/web/src/branding.ts": [
@@ -40,6 +106,7 @@ const UPSTREAM_FILES: Record<string, string> = {
     "Run the `t3` CLI.",
     "",
   ].join("\n"),
+  ...DESKTOP_IDENTITY_FILES,
 };
 
 function makeTree(t: NodeTest.TestContext, files: Record<string, string>): string {
@@ -95,6 +162,34 @@ NodeTest.describe("rebrand", () => {
         NOTICE.replace("**H3**", "H3"),
       ),
     );
+
+    const checked = rebrand("--check", root);
+    NodeAssert.equal(checked.code, 0, checked.stdout + checked.stderr);
+  });
+
+  NodeTest.it("moves the desktop app to H3's own data folders and app id", (t) => {
+    const root = makeTree(t, UPSTREAM_FILES);
+
+    const applied = rebrand(root);
+
+    NodeAssert.equal(applied.code, 0, applied.stderr);
+    for (const path of Object.keys(DESKTOP_IDENTITY_FILES)) {
+      NodeAssert.doesNotMatch(read(root, path), /t3code|T3 Code|com\.t3tools/, path);
+    }
+    const userData = read(root, "apps/desktop/src/app/DesktopUserData.ts");
+    NodeAssert.match(userData, /current: "h3-dev"/);
+    NodeAssert.match(userData, /current: "h3"/);
+    NodeAssert.match(
+      read(root, "apps/desktop/src/app/DesktopEnvironment.ts"),
+      /"dev\.h3\.app\.dev" : "dev\.h3\.app"/,
+    );
+    NodeAssert.match(
+      read(root, "apps/desktop/src/backend/DesktopBackendRecovery.ts"),
+      /"h3-backend-recovery"/,
+    );
+    const clerkTest = read(root, "apps/desktop/src/app/DesktopClerk.test.ts");
+    NodeAssert.equal(clerkTest.match(/\/tmp\/app-data\/h3"/g)?.length, 3);
+    NodeAssert.match(clerkTest, /\/tmp\/app-data\/h3-dev"/);
 
     const checked = rebrand("--check", root);
     NodeAssert.equal(checked.code, 0, checked.stdout + checked.stderr);

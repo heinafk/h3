@@ -47,6 +47,108 @@ const RULES: readonly Rule[] = [
       "",
     ].join("\n"),
   },
+
+  // Desktop identity (#7): H3 never reads or writes the installed T3 Code app's folders under the OS app-data directory
+  // (~/Library/Application Support on macOS). Data folders: dev h3-dev, packaged h3. The legacy
+  // names Upstream adopts or migrates from become H3's own (H3 (Dev), H3 (Alpha), h3-v1), which
+  // never exist, so those branches are inert. The protocol scheme and packaging bundle id stay.
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopUserData.ts",
+    from: [
+      '      ? { current: "t3code-dev", legacy: "T3 Code (Dev)" }',
+      '      : { current: "t3code-v2", legacy: "T3 Code (Alpha)" };',
+    ].join("\n"),
+    to: [
+      '      ? { current: "h3-dev", legacy: "H3 (Dev)" } // [fork] H3 data folders',
+      '      : { current: "h3", legacy: "H3 (Alpha)" };',
+    ].join("\n"),
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopUserData.ts",
+    from: '      : path.join(input.appDataDirectory, "t3code", "Local State");',
+    to: '      : path.join(input.appDataDirectory, "h3-v1", "Local State"); // [fork] H3 data folder',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopLegacyLocalStorage.ts",
+    from: 'const V1_PROFILE_NAMES = ["T3 Code (Alpha)", "t3code"];',
+    to: 'const V1_PROFILE_NAMES = ["H3 (Alpha)", "h3-v1"]; // [fork] H3 data folders',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/backend/DesktopBackendRecovery.ts",
+    from: 'const directoryName = "t3code-backend-recovery";',
+    to: 'const directoryName = "h3-backend-recovery"; // [fork] H3 data folder',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopEnvironment.ts",
+    from: '      isDevelopment ? "com.t3tools.t3code.dev" : "com.t3tools.t3code",',
+    to: '      isDevelopment ? "dev.h3.app.dev" : "dev.h3.app",',
+  },
+  // Upstream's tests of the above.
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopUserData.test.ts",
+    from: 'it.effect.each(["t3code", "T3 Code (Alpha)"])(',
+    to: 'it.effect.each(["h3-v1", "H3 (Alpha)"])(',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopUserData.test.ts",
+    from: 'const destination = path.join(directory, "t3code-v2");',
+    to: 'const destination = path.join(directory, "h3");',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopUserData.test.ts",
+    from: 'yield* fs.makeDirectory(path.join(directory, "T3 Code (Alpha)"), { recursive: true });',
+    to: 'yield* fs.makeDirectory(path.join(directory, "H3 (Alpha)"), { recursive: true });',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopAppIdentity.test.ts",
+    from: "input.legacyPathExists === true && /T3 Code \\((Alpha|Dev)\\)/.test(path),",
+    to: "input.legacyPathExists === true && /H3 \\((Alpha|Dev)\\)/.test(path),",
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopAppIdentity.test.ts",
+    from: 'assert.equal(userDataPath, "/Users/alice/Library/Application Support/t3code-v2");',
+    to: 'assert.equal(userDataPath, "/Users/alice/Library/Application Support/h3");',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopClerk.test.ts",
+    from: 'platform: "darwin" as const,\n      userData: "/tmp/app-data/t3code-v2",',
+    to: 'platform: "darwin" as const,\n      userData: "/tmp/app-data/h3",',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopClerk.test.ts",
+    from: 'platform: "win32" as const,\n      userData: "/tmp/app-data/t3code-v2",',
+    to: 'platform: "win32" as const,\n      userData: "/tmp/app-data/h3",',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopClerk.test.ts",
+    from: 'userData: "/tmp/app-data/t3code-dev",',
+    to: 'userData: "/tmp/app-data/h3-dev",',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopClerk.test.ts",
+    from: '"setPath:userData:/tmp/app-data/t3code-v2",',
+    to: '"setPath:userData:/tmp/app-data/h3",',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/backend/DesktopBackendRecovery.test.ts",
+    from: 'NodePath.join(appDataDirectory, "t3code-backend-recovery");',
+    to: 'NodePath.join(appDataDirectory, "h3-backend-recovery");',
+  },
 ];
 
 // Visible branding the check looks for, line by line, in text files.
