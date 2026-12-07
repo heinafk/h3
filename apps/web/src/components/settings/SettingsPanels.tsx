@@ -2530,6 +2530,11 @@ export function AboutSettingsPanel() {
             />
           </>
         )}
+        <SettingsRow
+          title="H3"
+          // oxlint-disable-next-line t3code/no-untranslated-copy -- the unofficial-fork notice is fixed legal English
+          description="H3 is my personal, unofficial fork of T3 Code. I customize it and add features I want on top of the T3 Code source. H3 is not affiliated with, endorsed by, or maintained by T3 Tools, Inc."
+        />
         <MobileAppSettingsRow />
         {primaryEnvironmentId === null ? null : (
           <SettingsRow
