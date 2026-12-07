@@ -1,16 +1,16 @@
-// Regenerates fork/rebrand-catalog-keys.json (old -> new catalog keys of renamed messages) by
-// running `gt generate` in each app and restoring the catalogs. Needs `pnpm install`. Run it after
-// `node fork/rebrand.ts` renamed the sources, then run `node fork/rebrand.ts` again.
+// Regenerates fork/rebrand-catalog-keys.json (old -> new keys of renamed messages) by running
+// `gt generate` in each app and restoring the catalogs. Needs `pnpm install`, renamed sources and
+// Upstream's catalogs in place; then run `node fork/rebrand.ts` again (steps: fork/SYNC.md).
 
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
+import { renameEnglish } from "./rebrand.ts";
+
 const ROOT = NodePath.join(import.meta.dirname, "..");
 const KEYS_FILE = NodePath.join(import.meta.dirname, "rebrand-catalog-keys.json");
 const APPS = ["apps/web", "apps/desktop", "apps/mobile"];
-const FROM = "T3 Code";
-const TO = "H3";
 
 type Message =
   | string
@@ -21,7 +21,7 @@ type Message =
   | { readonly [key: string]: Message };
 
 function rename(message: Message): Message {
-  if (typeof message === "string") return message.replaceAll(FROM, TO);
+  if (typeof message === "string") return renameEnglish(message);
   if (typeof message !== "object" || message === null) return message;
   if (Array.isArray(message)) return message.map(rename);
   return Object.fromEntries(Object.entries(message).map(([key, value]) => [key, rename(value)]));

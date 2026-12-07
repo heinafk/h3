@@ -56,7 +56,7 @@
     ["port"],
     "). Zatrzymaj ją poleceniem `t3 service uninstall`, przekazując `--base-dir` z tym katalogiem domowym T3, a następnie otwórz H3 ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
   ],
-  "c4d3b637c4b280ad": [
+  "a0b0df3fe5d44dd1": [
     "Inny serwer H3 (na przykład `t3 serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego T3 (PID ",
     ["pid"],
     ", port ",
@@ -65,7 +65,7 @@
     ["version"],
     "). Jeśli aplikacja H3 na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz H3 ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
   ],
-  "c2adabd3038375c9": [
+  "0d099ee2bef6637b": [
     "Inny serwer H3 (na przykład `t3 serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego T3 (PID ",
     ["pid"],
     ", port ",

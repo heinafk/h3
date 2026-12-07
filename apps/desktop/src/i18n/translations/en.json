@@ -52,21 +52,21 @@
     ["port"],
     "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen H3. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "c4d3b637c4b280ad": [
+  "a0b0df3fe5d44dd1": [
     "Another H3 server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). If a H3 app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen H3. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). If an H3 app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen H3. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "c2adabd3038375c9": [
+  "0d099ee2bef6637b": [
     "Another H3 server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). If a H3 app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen H3. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). If an H3 app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen H3. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
   "90ccaf218f2b1927": "Set up Screen Recording",
   "bec9cd92b8557fb9": "Set up Accessibility",

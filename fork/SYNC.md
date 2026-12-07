@@ -33,7 +33,7 @@ Sync checks the four refusals above (remote, `main`, clean tree, Sync Branch) be
        `git switch --create sync/vX.Y.Z main`
 3. [ ] **merge**: merge the Release:
        `git merge --no-ff --no-edit --no-verify -m "Merge Upstream Release vX.Y.Z" refs/tags/vX.Y.Z`
-       Conflicts on files H3 deletes (`.github/workflows/*` except `fork-check.yml`, and the `delete` files in `fork/workflow-coupled.json`) are resolved by deleting them with `git rm -- <file>`; Sync does this itself. Resolve any other conflict by hand: keep Upstream's change and re-apply H3's edit on top (see "Fork Markers" in `fork/AGENTS.md`), then `git commit --no-edit --no-verify`.
+       Conflicts on files H3 deletes (`.github/workflows/*` except `fork-check.yml`, and the `delete` files in `fork/workflow-coupled.json`) are resolved by deleting them with `git rm -- <file>`. Conflicts on the `replace` files in `fork/workflow-coupled.json` (quarantined tests) take Upstream's side, `git checkout --theirs -- <file>` then `git add -- <file>`; the workflows step quarantines them again. Sync does both itself. Resolve any other conflict by hand: keep Upstream's change and re-apply H3's edit on top (see "Fork Markers" in `fork/AGENTS.md`), then `git commit --no-edit --no-verify`.
 4. [ ] **rebrand**: `node fork/rebrand.ts`. If it reports `TARGET NOT FOUND`, Upstream moved a string: update that rule in `fork/rebrand.ts` and run it again.
 5. [ ] **workflows**: `node fork/sync.ts --drop-workflows`. It deletes every `.github/workflows/*` file except `fork-check.yml`, and applies `fork/workflow-coupled.json`: it deletes the Upstream files listed under `delete` (tests of release/deploy tooling that read the deleted workflows) and applies each `replace` (quarantines single Upstream tests that read a deleted workflow). A `TARGET NOT FOUND` means Upstream changed that test: update the entry, keeping the cut as narrow as possible. When an Upstream test newly fails because it reads a workflow, add it to that file.
 6. [ ] **commit**: `git add --all`, then, if anything is staged, `git commit --no-verify -m "Rebrand and drop Upstream workflows for vX.Y.Z"`. (Hooks are skipped because dependencies aren't installed for the new tree yet; lint runs below.)
@@ -45,10 +45,19 @@ Sync checks the four refusals above (remote, `main`, clean tree, Sync Branch) be
 12. [ ] **fork-test**: `node --test 'fork/**/*.test.ts'` (quoted, so Node expands the glob)
 13. [ ] **i18n**: `pnpm run i18n:check`
 14. [ ] **rebrand-check**: `node fork/rebrand.ts --check` lists any visible T3 branding left. Add a Rebrand rule (or an allowlist entry, if the mention is legitimate) and go back to step 4.
-15. [ ] **smoke-web**: `pnpm run dev:web` reaches Vite's `Local: http://…` line within 3 minutes; then stop it (Ctrl-C). Sync kills the whole process tree itself.
-16. [ ] **smoke-desktop**: `pnpm run dev:desktop` reaches the Electron log line `app ready` within 7 minutes and the H3 window opens; then stop it.
+15. [ ] **smoke-web**: `pnpm run dev:web` prints Vite's `➜  Local:   http://127.0.0.1:<port>/` line within 3 minutes; then stop it (Ctrl-C). Sync kills the whole process tree itself.
+16. [ ] **smoke-desktop**: `pnpm run dev:desktop` prints the desktop log line `INFO (#…): backend ready` within 7 minutes (it prints Vite's `Local:` line and Electron's `app ready` earlier; neither counts) and the H3 window opens; then stop it.
 
 Commit any fixes you made after step 6 on the Sync Branch.
+
+If a Release changes an English message Rebrand renames, step 4 reports its catalog key as `TARGET NOT FOUND`. Regenerate the keys with Upstream's catalogs in place: `git checkout vX.Y.Z -- apps/web/src/i18n/translations apps/desktop/src/i18n/translations apps/mobile/src/i18n/translations`, then `node fork/rebrand-catalog-keys.ts`, `node fork/rebrand.ts` and `pnpm exec vp fmt apps/web/src/i18n/translations apps/desktop/src/i18n/translations apps/mobile/src/i18n/translations`.
+
+## Root scripts H3 retires
+
+These Upstream root scripts stay in `package.json` (H3 never edits it), but H3 doesn't use them, and `icons:check` and `release:smoke` fail on H3's tree:
+
+- `pnpm icons:export` / `pnpm icons:check`: render the `assets/*/app-icon.icon` bundles with Icon Composer and compare the PNG/ICO exports byte for byte. H3's icons are the placeholders `fork/icons/generate.ts` draws, which Rebrand's swap rules copy over every export, so the check always reports them as stale. Don't run `icons:export`: it overwrites them (re-run `node fork/rebrand.ts` if it happened). Regenerate H3's icons with `node fork/icons/generate.ts` instead.
+- `pnpm release:smoke`: Upstream's release tooling check. It runs `.github/scripts/relay-state-output.test.cjs`, which H3 deletes with Upstream's workflows (`fork/workflow-coupled.json`), and H3 makes no releases.
 
 ## After the Sync
 

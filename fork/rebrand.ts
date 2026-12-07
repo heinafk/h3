@@ -20,16 +20,23 @@ type Rule =
   // and allowlisted lines stay Upstream's). A file with neither is reported as TARGET NOT FOUND.
   | { kind: "rename"; files: readonly string[]; from: string; to: string }
   // Locale catalogs in `dir` are keyed by a hash of the English source (gt), so renaming a source
-  // string changes its key. Moves each old key to its new key in every `*.json` and replaces
-  // `from` with `to` in that entry only, so translations survive. Keys come from
+  // string changes its key. Moves each old key to its new key in every `*.json` and applies
+  // `renames` in order to that entry only, so translations survive. Keys come from
   // fork/rebrand-catalog-keys.json; regenerate it with `node fork/rebrand-catalog-keys.ts`.
   | {
       kind: "catalog";
       dir: string;
-      from: string;
-      to: string;
+      renames: readonly CatalogRename[];
       keys: Readonly<Record<string, string>>;
     };
+
+// One text change inside the renamed catalog entries. `locales` (catalog file names without
+// `.json`) limits it to those catalogs, e.g. English grammar that other languages don't share.
+interface CatalogRename {
+  readonly from: string;
+  readonly to: string;
+  readonly locales?: readonly string[];
+}
 
 const NOTICE_BODY =
   "is my personal, unofficial fork of T3 Code. I customize it and add features I want on top of the T3 Code source. H3 is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.";
@@ -185,6 +192,119 @@ const CLIENT_PACKAGE_RENAMED_FILES: readonly string[] = [
   "packages/shared/src/themeCss.ts",
   "packages/shared/src/usageLimits.ts",
 ];
+// Server and package text that reaches the H3 UI: errors and statuses it shows verbatim, provider
+// settings, pages the server serves to the browser, and names other apps show (OAuth clients,
+// commit authors, sleep inhibitors). CLI help, agent prompts and tool text are allowlisted instead.
+const SERVER_RENAMED_FILES: readonly string[] = [
+  "apps/server/src/auth/EnvironmentAuth.ts",
+  "apps/server/src/auth/McpOAuth.ts",
+  "apps/server/src/background/KeepAwake.ts",
+  "apps/server/src/cloud/ConnectReachability.ts",
+  "apps/server/src/cloud/RelayClientLedger.ts",
+  "apps/server/src/cloud/bootService.ts",
+  "apps/server/src/cloud/relayResponse.ts",
+  "apps/server/src/cloud/selfUpdate.ts",
+  "apps/server/src/desktopUpdate/DesktopAppUpdate.ts",
+  "apps/server/src/device/DeviceToolchain.ts",
+  "apps/server/src/device/EasDeviceHost.ts",
+  "apps/server/src/device/SshDeviceHost.ts",
+  "apps/server/src/feedback/FeedbackReport.ts",
+  "apps/server/src/httpResponseErrorGuard.ts",
+  "apps/server/src/issue/IssueService.ts",
+  "apps/server/src/mcp/McpClientOAuth.ts",
+  "apps/server/src/mcp/McpSignInNotices.ts",
+  "apps/server/src/mcpApps/McpSignIn.ts",
+  "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
+  "apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts",
+  "apps/server/src/orchestration-v2/Orchestrator.ts",
+  "apps/server/src/orchestration-v2/ProviderTurnStartService.ts",
+  "apps/server/src/orchestration-v2/PullRequestWatchReactor.ts",
+  "apps/server/src/orchestration-v2/RestartContinuation.ts",
+  "apps/server/src/orchestration-v2/UserFacingErrors.ts",
+  "apps/server/src/orchestration-v2/pullRequestWatch.ts",
+  "apps/server/src/peer/PeerClientPairing.ts",
+  "apps/server/src/peer/PeerLinks.ts",
+  "apps/server/src/peer/PeerMcpClient.ts",
+  "apps/server/src/peer/PeerThreadRelay.ts",
+  "apps/server/src/peer/handoff/HandoffGit.ts",
+  "apps/server/src/persistence/DatabaseMaintenance.ts",
+  "apps/server/src/persistence/DatabaseStorage.ts",
+  "apps/server/src/persistence/Sqlite.ts",
+  "apps/server/src/preview/PreviewTunnel.ts",
+  "apps/server/src/preview/ServerBrowser.ts",
+  "apps/server/src/preview/ServerBrowserPage.ts",
+  "apps/server/src/project/ManagedProjectFolders.ts",
+  "apps/server/src/provider/AntigravityInstallation.ts",
+  "apps/server/src/provider/AntigravityProvider.ts",
+  "apps/server/src/provider/ClaudeProvider.ts",
+  "apps/server/src/provider/CodexAuthCallbackPage.ts",
+  "apps/server/src/provider/CodexChatGptAuth.ts",
+  "apps/server/src/provider/CodexInstallation.ts",
+  "apps/server/src/provider/CodexProvider.ts",
+  "apps/server/src/provider/Drivers/AntigravityDriver.ts",
+  "apps/server/src/provider/ProviderAuthService.ts",
+  "apps/server/src/provider/providerCompatibility.ts",
+  "apps/server/src/provider/providerInstallation.ts",
+  "apps/server/src/provider/providerMaintenanceRunner.ts",
+  "apps/server/src/serverOwnership.ts",
+  "apps/server/src/serverRuntimeStartup.ts",
+  "apps/server/src/startupAccess.ts",
+  "apps/server/src/textGeneration/textGeneratorDrivers.ts",
+  "apps/server/src/vcs/GitVcsDriver.ts",
+  "packages/contracts/src/agentTools.ts",
+  "packages/contracts/src/browserImport.ts",
+  "packages/contracts/src/device.ts",
+  "packages/contracts/src/managedPolicy.ts",
+  "packages/contracts/src/preview.ts",
+  "packages/contracts/src/pullRequest.ts",
+  "packages/provider-acp-registry/src/server/driver.ts",
+  "packages/provider-acp/src/server/adapter.ts",
+  "packages/provider-core/src/server/compatibility.ts",
+  "packages/provider-core/src/server/failure.ts",
+  "packages/provider-core/src/server/maintenanceResolver.ts",
+  "packages/provider-cursor/src/server/adapter.ts",
+  "packages/provider-cursor/src/server/auth.ts",
+  "packages/provider-cursor/src/server/status.ts",
+  "packages/provider-cursor/src/server/textGeneration.ts",
+  "packages/provider-fx/src/server/status.ts",
+  "packages/provider-kiro/src/server/status.ts",
+  "packages/provider-muse/src/server/adapter.ts",
+  "packages/provider-muse/src/server/status.ts",
+  "packages/provider-muse/src/server/textGeneration.ts",
+  "packages/provider-opencode/src/server/OpenCodeServerLedger.ts",
+  "packages/provider-opencode/src/server/status.ts",
+  "packages/provider-opencode/src/server/textGeneration.ts",
+  "packages/provider-opencode/src/server/v2/adapter.ts",
+  "packages/provider-opencode/src/server/v2/textGeneration.ts",
+  "packages/provider-opencode/src/settings.ts",
+  "packages/provider-pi/src/server/adapter.ts",
+  "packages/provider-pi/src/server/mcpInjection.ts",
+  "packages/provider-pi/src/server/status.ts",
+  "packages/provider-pi/src/server/textGeneration.ts",
+  "packages/source-control-forgejo/src/server/ForgejoCli.ts",
+  "packages/source-control-forgejo/src/server/ForgejoPullRequestProvider.ts",
+  "packages/source-control-gitcafe/src/server/GitCafePullRequestProvider.ts",
+  "packages/source-control-github/src/server/githubStackRebase.ts",
+  "packages/source-control-tanstack-source/src/server/TanStackSourcePullRequestProvider.ts",
+];
+
+// What the renamed catalog entries change, in order: the English article first ("a T3 Code" is
+// "an H3"; other languages keep theirs), then the name, then German's hyphenated "T3-Code"
+// ("T3-Code-Version" becomes "H3-Version"). No other catalog spells the name differently.
+const CATALOG_RENAMES: readonly CatalogRename[] = [
+  { from: "a T3 Code", to: "an H3", locales: ["en"] },
+  { from: "A T3 Code", to: "An H3", locales: ["en"] },
+  { from: "T3 Code", to: "H3" },
+  { from: "T3-Code", to: "H3", locales: ["de"] },
+];
+
+// English text renamed the way the sources and the English catalog are.
+export function renameEnglish(text: string): string {
+  return CATALOG_RENAMES.filter((rename) => rename.locales?.includes("en") ?? true).reduce(
+    (renamed, rename) => renameText(renamed, rename.from, rename.to),
+    text,
+  );
+}
 
 // Locale catalogs whose keys change with the renamed strings (see the catalog rule kind). The
 // mobile catalog is here only for the client-runtime and shared strings it also renders.
@@ -194,7 +314,7 @@ const CATALOG_RULES: readonly Rule[] = Object.entries(
     string,
     Record<string, string>
   >,
-).map(([dir, keys]) => ({ kind: "catalog", dir, from: "T3 Code", to: "H3", keys }));
+).map(([dir, keys]) => ({ kind: "catalog", dir, renames: CATALOG_RENAMES, keys }));
 
 // Renaming shortens one JSX message enough that the formatter re-flows it and drops its `{" "}`,
 // which changes the message and its key. These rules write the formatted form and its English
@@ -288,12 +408,13 @@ const ICON_RULES: readonly Rule[] = [
   { kind: "swap", file: "apps/web/public/icon-512x512.png", source: "icons/h3-512.png" },
 ];
 
-// Upstream tests that assert a renamed string, so the Upstream suite stays green.
+// Upstream tests that assert a renamed string, so the Upstream suite stays green. The expected
+// text is renamed the way the English source is (article first).
 const expectation = (file: string, from: string): Rule => ({
   kind: "replace",
   file,
   from,
-  to: from.replaceAll("T3 Code", "H3"),
+  to: renameEnglish(from),
 });
 const TEST_EXPECTATION_RULES: readonly Rule[] = [
   expectation(
@@ -386,6 +507,19 @@ const TEST_EXPECTATION_RULES: readonly Rule[] = [
   expectation(
     "apps/web/src/components/sidebar/updateEverything.logic.test.ts",
     '"Example Corp manages T3 Code updates. Only stable releases can be installed."',
+  ),
+  // Server and provider packages (SERVER_RENAMED_FILES).
+  expectation(
+    "packages/provider-core/src/server/maintenanceResolver.test.ts",
+    '"Version 2.1.117 is out. T3 Code runs /Applications/Tool.app/',
+  ),
+  expectation(
+    "packages/provider-cursor/src/server/status.test.ts",
+    '"Grok Build needs a paid plan to run in T3 Code. Upgrade the account that owns CURSOR_API_KEY',
+  ),
+  expectation(
+    "packages/provider-pi/src/server/mcpInjection.test.ts",
+    "\"Pi launch argument '--mode' is controlled by T3 Code and cannot be overridden.\"",
   ),
 ];
 
@@ -612,9 +746,37 @@ export const RULES: readonly Rule[] = [
 
   // #6: the rest of the visible branding (web UI, desktop shell, client strings, locale catalogs,
   // links to t3.codes, the wordmark and the icons).
+  // The README of a project folder the server creates links the app that made it.
+  {
+    kind: "replace",
+    file: "apps/server/src/project/ManagedProjectFolders.ts",
+    from: '"Created in [T3 Code](https://t3.codes).",',
+    to: `"Created in [H3](${H3_REPOSITORY_URL}).",`,
+  },
+  // "a T3 Code" is "an H3": these rename the article first, in the files where Upstream has it.
+  {
+    kind: "rename",
+    from: "a T3 Code",
+    to: "an H3",
+    files: [
+      "apps/web/src/components/CommandPalette.tsx",
+      "apps/web/src/components/workflows/WorkflowsPage.tsx",
+      "apps/desktop/src/backend/DesktopHomeOwner.ts",
+      "packages/shared/src/managedPolicyFile.ts",
+      "apps/server/src/peer/PeerLinks.ts",
+      "apps/server/src/peer/PeerThreadRelay.ts",
+    ],
+  },
+  {
+    kind: "rename",
+    from: "A T3 Code",
+    to: "An H3",
+    files: ["apps/server/src/serverOwnership.ts"],
+  },
   { kind: "rename", from: "T3 Code", to: "H3", files: WEB_RENAMED_FILES },
   { kind: "rename", from: "T3 Code", to: "H3", files: DESKTOP_RENAMED_FILES },
   { kind: "rename", from: "T3 Code", to: "H3", files: CLIENT_PACKAGE_RENAMED_FILES },
+  { kind: "rename", from: "T3 Code", to: "H3", files: SERVER_RENAMED_FILES },
   ...CATALOG_RULES,
   ...REFLOWED_MESSAGE_RULES,
   {
@@ -667,7 +829,8 @@ export const RULES: readonly Rule[] = [
 ];
 
 // Visible branding the check looks for, line by line, in text files.
-const BRANDING_PATTERNS: readonly string[] = ["T3 Code", "t3.codes"];
+// "T3-Code" is how the German catalogs spell the name.
+const BRANDING_PATTERNS: readonly string[] = ["T3 Code", "T3-Code", "t3.codes"];
 
 // SHA-256 of Upstream v0.1.14's icon files under assets/. Any file with these bytes is a T3 icon.
 const T3_ICON_HASHES: Readonly<Record<string, string>> = {
@@ -756,8 +919,9 @@ const SKIPPED_DIRS: readonly string[] = [
 ];
 
 // Paths the check never reports. A trailing "/" means a folder. Rebrand covers what dev:web and
-// dev:desktop show (apps/web, apps/desktop, and the client-runtime and shared packages they
-// render text from); everything below is either not shown by H3's dev builds or out of scope.
+// dev:desktop show (apps/web, apps/desktop, the client-runtime and shared packages they render
+// text from, and server and package text that reaches the UI); everything below is either not
+// shown by H3's dev builds or out of scope.
 const ALLOWED_PATHS: readonly string[] = [
   ".repos/", // Upstream's vendored reference repos
   "fork/", // H3's own docs and tooling, which name T3 Code on purpose
@@ -796,28 +960,43 @@ const ALLOWED_PATHS: readonly string[] = [
   "apps/desktop/resources/", // DMG, NSIS and Linux packaging resources
   "apps/desktop/gnome-extension/", // packaged GNOME extension; its uuid is a functional id
   "apps/web/vercel.ts", // hosted deployment routing for T3's app.t3.codes, not a dev surface
-  // The server and `t3` CLI. The spec's Rebrand surfaces are the web UI and the desktop shell;
-  // server text is CLI help, logs, agent-facing prompts and tool descriptions, and errors the UI
-  // shows verbatim. Renaming it is a separate follow-up, so Syncs stay small for now.
-  "apps/server/",
-  "packages/contracts/",
-  "packages/effect-codex-app-server/",
-  "packages/provider-acp/",
-  "packages/provider-acp-registry/",
-  "packages/provider-core/",
-  "packages/provider-cursor/",
-  "packages/provider-fx/",
-  "packages/provider-kiro/",
-  "packages/provider-muse/",
-  "packages/provider-opencode/",
-  "packages/provider-pi/",
+  // Server and package text the H3 UI never shows; the rest is renamed (SERVER_RENAMED_FILES).
+  // The `t3` CLI (an internal name H3 keeps): its help, prompts and terminal output.
+  "apps/server/src/cli/",
+  "apps/server/src/binCli.ts",
+  "apps/server/src/cloud/cliAuthHtml.ts", // the sign-in page `t3 connect login` opens
+  "apps/server/src/serviceLauncher.ts", // the background service `t3 service` installs; logs only
+  // Admin templates `t3 policy` writes (ADMX, plist); their ids must match T3's policy keys.
+  "apps/server/src/policy/policyTemplates.ts",
+  // Agent-facing text: prompts, MCP tool descriptions and results, and the MCP and ACP bridges
+  // agents talk to. Agents see it, users of H3 don't.
+  "apps/server/src/triage/triagePrompt.ts",
+  "apps/server/src/mcp/AcpMcpStdioBridge.ts",
+  "apps/server/src/mcp/McpGatewayHttp.ts",
+  "apps/server/src/mcp/McpHttpServer.ts",
+  "apps/server/src/mcp/McpInvocationContext.ts",
+  "apps/server/src/mcp/WorktreeMcpService.ts",
+  "apps/server/src/mcp/toolkits/device/handlers.ts",
+  "apps/server/src/mcp/toolkits/feedback/tools.ts",
+  "apps/server/src/mcp/toolkits/issues/tools.ts",
+  "apps/server/src/mcp/toolkits/project/tools.ts",
+  "apps/server/src/mcp/toolkits/pullRequests/handlers.ts",
+  "apps/server/src/mcp/toolkits/theme/tools.ts",
+  "apps/server/src/mcp/toolkits/toolSearch/tools.ts",
+  "apps/server/src/device/AgentDeviceShim.ts", // the device command shim agents run
+  "packages/provider-acp/src/server/mcpOverAcpBridge.ts",
+  "packages/provider-core/src/server/orchestrationInstructions.ts",
+  "packages/provider-core/src/server/runtimeInstructions.ts",
+  "packages/provider-core/src/server/textGenerationPrompts.ts",
+  "packages/provider-pi/src/server/mcpExtensionSource.ts", // the extension Pi loads
+  // Contributor docs and test tooling.
+  "apps/server/README.md",
+  "apps/server/scripts/", // mock agents for tests
   "packages/provider-testing/",
-  "packages/source-control-forgejo/",
-  "packages/source-control-gitcafe/",
-  "packages/source-control-github/",
-  "packages/source-control-tanstack-source/",
-  "packages/ssh/",
-  "packages/tailscale/",
+  // The t3.json schema: t3.json and its schema URL are internal identifiers H3 keeps.
+  "packages/contracts/src/t3ProjectFile.ts",
+  // The ssh-askpass helper scripts; their text only reaches ssh's stderr.
+  "packages/ssh/src/auth.ts",
   "native/", // Linux capture helpers and the secret-store shim, not built by dev:desktop on macOS
   "oxlint-plugin-t3code/", // lint rules (an allowlist of proper nouns, test fixtures)
 ];
@@ -828,6 +1007,7 @@ const ALLOWED_FILE_PATTERNS: readonly RegExp[] = [
   /\.(?:test|browser\.test|spec)\.[cm]?[jt]sx?$/u,
   /(?:^|\/)(?:test|tests|__tests__|testkit|__fixtures__|fixtures)\//u,
   /\.fixture\.[jt]sx?$/u,
+  /\.(?:testkit|integration)\.[jt]sx?$/u,
 ];
 // Lines that contain one of these are allowed.
 const ALLOWED_LINE_TEXT: readonly string[] = [
@@ -847,6 +1027,23 @@ const ALLOWED_LINE_TEXT: readonly string[] = [
   // T3 Tools' privacy policy still governs the product usage data and relay traffic that
   // Upstream code sends to T3 Tools' services, so About > Legal keeps linking it.
   "https://t3.codes/privacy-policy",
+  // Names other software matches on, so they stay T3's: the label prefix linked environments
+  // recognise each other by, the client name Codex and ACP agents (Antigravity serves only
+  // allowlisted editors) see, and T3 Tools' GitHub App, which H3 still signs in through.
+  'LINK_CLIENT_NAME_PREFIX = "T3 Code · "',
+  'CODEX_CLIENT_NAME = "T3 Code"',
+  'clientInfo: { name: "t3-code", title: "T3 Code"',
+  'clientInfo: { name: "t3_code", title: "T3 Code"',
+  '"T3 Code for GitHub"',
+  // Agent-facing notes the server puts in front of a prompt an agent or a task sent.
+  "`[T3 Code: ",
+  '"[T3 Code: ',
+  // T3's relay API (out of scope), analytics host and commit e-mail address.
+  '"T3 Code Relay API"',
+  "ingest.t3.codes",
+  "noreply@t3.codes",
+  // The AppArmor profile `t3 browser setup` (the CLI) writes.
+  "# Written by \\`t3 browser setup\\`",
 ];
 // Code comments stay Upstream's; in these files, comment lines are not reported.
 const CODE_EXTENSIONS: readonly string[] = [
@@ -892,10 +1089,6 @@ function isBrandingLine(file: string, line: string, pattern: string): boolean {
   return !(isCode && COMMENT_LINE.test(line));
 }
 
-function hasBranding(file: string, content: string, pattern: string): boolean {
-  return content.split("\n").some((line) => isBrandingLine(file, line, pattern));
-}
-
 // Finds `text` in `content` the way a formatter can't break: surrounding whitespace is ignored and
 // any whitespace run inside matches any other, so a re-wrapped edit still counts as applied.
 function findLoosely(content: string, text: string): { start: number; end: number } | undefined {
@@ -922,18 +1115,29 @@ function catalogFiles(root: string, dir: string): string[] {
     .map((name) => `${dir}/${name}`);
 }
 
-// Moves one catalog entry from `oldKey` to `newKey` and renames inside its value. The entry runs
-// from its key to the next top-level key (two-space indent) or the closing brace, so the file
-// keeps its formatting.
-function rekeyEntry(content: string, oldKey: string, newKey: string, from: string, to: string) {
-  const start = content.indexOf(`\n  "${oldKey}":`);
+// Replaces every `from` in `text` that doesn't continue a word, so "a T3 Code" leaves "via T3
+// Code" alone. A letter right after a backslash is an escape (`\n`), not part of a word.
+export function renameText(text: string, from: string, to: string): string {
+  const escaped = from.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  return text.replaceAll(new RegExp(`(?<!(?<!\\\\)[\\p{L}\\p{N}])${escaped}`, "gu"), () => to);
+}
+
+// Moves one catalog entry from `oldKey` to `newKey` (unless an earlier run did) and applies
+// `renames` inside it. The entry runs from its key to the next top-level key (two-space indent)
+// or the closing brace, so the file keeps its formatting.
+function rekeyEntry(
+  content: string,
+  oldKey: string,
+  newKey: string,
+  renames: readonly CatalogRename[],
+): string {
+  let start = content.indexOf(`\n  "${oldKey}":`);
+  if (start === -1) start = content.indexOf(`\n  "${newKey}":`);
   if (start === -1) return content;
   let end = content.indexOf('\n  "', start + 1);
   if (end === -1) end = content.lastIndexOf("\n}");
-  const entry = content
-    .slice(start, end)
-    .replace(`"${oldKey}"`, `"${newKey}"`)
-    .replaceAll(from, to);
+  let entry = content.slice(start, end).replace(`"${oldKey}"`, `"${newKey}"`);
+  for (const { from, to } of renames) entry = renameText(entry, from, to);
   return content.slice(0, start) + entry + content.slice(end);
 }
 
@@ -987,19 +1191,17 @@ function planRule(
         problems.push({ file, message: "file is missing" });
         continue;
       }
-      if (!hasBranding(file, content, rule.from)) {
-        if (!content.includes(rule.to)) {
-          problems.push({ file, message: `target not found: ${JSON.stringify(rule.from)}` });
-        }
-        continue;
-      }
       const renamed = content
         .split("\n")
         .map((line) =>
-          isBrandingLine(file, line, rule.from) ? line.replaceAll(rule.from, rule.to) : line,
+          isBrandingLine(file, line, rule.from) ? renameText(line, rule.from, rule.to) : line,
         )
         .join("\n");
-      writes.set(file, renamed);
+      if (renamed !== content) {
+        writes.set(file, renamed);
+      } else if (!content.includes(rule.to)) {
+        problems.push({ file, message: `target not found: ${JSON.stringify(rule.from)}` });
+      }
     }
     return { writes, problems };
   }
@@ -1015,14 +1217,18 @@ function planRule(
   if (gone.length > 0) {
     problems.push({
       file: rule.dir,
-      message: `target not found: catalog keys ${gone.map(([oldKey]) => oldKey).join(", ")} (regenerate with node fork/rebrand-catalog-keys.ts)`,
+      message: `target not found: catalog keys ${gone.map(([oldKey]) => oldKey).join(", ")} (regenerate with node fork/rebrand-catalog-keys.ts, see fork/SYNC.md)`,
     });
   }
   for (const file of files) {
     const content = readText(root, file) ?? "";
+    const locale = NodePath.basename(file, ".json");
+    const renames = rule.renames.filter(
+      (rename) => rename.locales === undefined || rename.locales.includes(locale),
+    );
     let next = content;
     for (const [oldKey, newKey] of Object.entries(rule.keys)) {
-      next = rekeyEntry(next, oldKey, newKey, rule.from, rule.to);
+      next = rekeyEntry(next, oldKey, newKey, renames);
     }
     if (next !== content) writes.set(file, next);
   }
@@ -1105,7 +1311,9 @@ function main(args: readonly string[]): number {
   const rulesIndex = args.indexOf("--rules");
   const rulesFile = rulesIndex === -1 ? undefined : args[rulesIndex + 1];
   const positional = args.filter(
-    (arg, index) => arg !== "--check" && index !== rulesIndex && index !== rulesIndex + 1,
+    (arg, index) =>
+      arg !== "--check" &&
+      (rulesIndex === -1 || (index !== rulesIndex && index !== rulesIndex + 1)),
   );
   if (
     (rulesIndex !== -1 && rulesFile === undefined) ||

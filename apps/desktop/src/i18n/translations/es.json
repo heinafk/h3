@@ -60,7 +60,7 @@
     ["port"],
     "). Detenlo con `t3 service uninstall`, pasando `--base-dir` con este directorio de T3, y vuelve a abrir H3. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
   ],
-  "c4d3b637c4b280ad": [
+  "a0b0df3fe5d44dd1": [
     "Otro servidor de H3 (por ejemplo, `t3 serve` o uno iniciado por SSH) está usando este directorio de T3 (PID ",
     ["pid"],
     ", puerto ",
@@ -69,7 +69,7 @@
     ["version"],
     "). Si lo inició por SSH una app de H3 en otra máquina, esa app lo reinicia: quita o desconecta allí ese entorno SSH, o cierra esa app. Después detén el servidor y vuelve a abrir H3. También puedes definir otro T3CODE_HOME y emparejarte con el servidor en ejecución."
   ],
-  "c2adabd3038375c9": [
+  "0d099ee2bef6637b": [
     "Otro servidor de H3 (por ejemplo, `t3 serve` o uno iniciado por SSH) está usando este directorio de T3 (PID ",
     ["pid"],
     ", puerto ",

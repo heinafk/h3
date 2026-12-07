@@ -36,7 +36,6 @@
     "e053282fe38fdc95": "e70e7dd0f8b7e220",
     "a70625f38285bc8f": "61d89fb3af532dd2",
     "d8eefaa63f4e7c6d": "7656ef21310ae65c",
-    "e11e974339bb75ad": "a172ecbc44ea71f3",
     "c239ef746faef305": "781fed2f66393852",
     "6d1ddb14a32cd331": "d77bd596751dac7b",
     "db949852ac5b4c41": "fa891425dcb2e2a6",
@@ -166,7 +165,8 @@
     "03deefc7f37055c1": "455a1d07df8c4d79",
     "7722abfa18e471c0": "5aa33a8a46c8ac0b",
     "c28218a21b0c1bc4": "c37856e819c83875",
-    "6dee991a67aeabcf": "a117fa2a42625870"
+    "e11e974339bb75ad": "4798fd6ffd82b5b8",
+    "6dee991a67aeabcf": "fc53bcdedebb2c44"
   },
   "apps/desktop/src/i18n/translations": {
     "eb8939d7f18bd058": "bcf22ac9180b3dde",
@@ -180,8 +180,6 @@
     "f2fcf18e12c0e62e": "29c03b01f0f05e44",
     "f8a451b31416092a": "92c6fa856ca596c0",
     "d330689bf4d09b3c": "524ec2c3ca9c20ea",
-    "57a607f86f2e172e": "c4d3b637c4b280ad",
-    "ced465c680b76749": "c2adabd3038375c9",
     "66f4021184b218f3": "2da514dfca79b718",
     "0ba0dfc92fae4ea6": "add5cea278aee664",
     "30a8ef3bc97aaaae": "1daa3d97dcf58e41",
@@ -197,7 +195,9 @@
     "5145d26d268fab9c": "b43e4c4341570f99",
     "5565c71b971fc3dd": "f03945f392a8bb15",
     "302750b9666e25e9": "a2825855f9c74f1e",
-    "20e91b9d22c2f46f": "d4625d6ff5dff1cb"
+    "20e91b9d22c2f46f": "d4625d6ff5dff1cb",
+    "57a607f86f2e172e": "a0b0df3fe5d44dd1",
+    "ced465c680b76749": "0d099ee2bef6637b"
   },
   "apps/mobile/src/i18n/translations": {
     "1c0b60942485e277": "96b2f5e87dfc0a79",

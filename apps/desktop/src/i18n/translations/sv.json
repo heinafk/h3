@@ -56,7 +56,7 @@
     ["port"],
     "). Stoppa den med `t3 service uninstall`, med `--base-dir` satt till den här T3-hemkatalogen, och öppna H3 igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
   ],
-  "c4d3b637c4b280ad": [
+  "a0b0df3fe5d44dd1": [
     "En annan H3-server (till exempel `t3 serve` eller en som startats över SSH) använder den här T3-hemkatalogen (PID ",
     ["pid"],
     ", port ",
@@ -65,7 +65,7 @@
     ["version"],
     "). Om en H3-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna H3 igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
   ],
-  "c2adabd3038375c9": [
+  "0d099ee2bef6637b": [
     "En annan H3-server (till exempel `t3 serve` eller en som startats över SSH) använder den här T3-hemkatalogen (PID ",
     ["pid"],
     ", port ",

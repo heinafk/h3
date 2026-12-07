@@ -136,19 +136,28 @@ export async function sync(options: SyncOptions): Promise<number> {
           `refs/tags/${tag}`,
         );
         if (merged.code === 0) return;
-        // Upstream changing a file H3 deletes (a workflow, or a workflow-coupled file) is a
-        // modify/delete conflict; resolve those by deleting. Any other conflict is left for a human.
+        // Upstream changing a file H3 deletes (a workflow, or a workflow-coupled `delete` file) is
+        // a modify/delete conflict; resolve those by deleting. A conflict in a `replace` file (a
+        // quarantined test) takes Upstream's side; the workflows step quarantines it again. Any
+        // other conflict is left for a human.
         const unmerged = (await exec("merge", "git", "diff", "--name-only", "--diff-filter=U"))
           .split("\n")
           .filter((file) => file !== "");
-        const deletable = new Set(readWorkflowCoupled(root).delete.map(({ file }) => file));
+        const coupled = readWorkflowCoupled(root);
+        const deletable = new Set(coupled.delete.map(({ file }) => file));
+        const replaceable = new Set(coupled.replace.map(({ file }) => file));
         const isDeleted = (file: string) => isDroppedWorkflow(file) || deletable.has(file);
         if (unmerged.length === 0) {
           throw new StepFailed("merge", `git merge exited with ${merged.code}`);
         }
         const deleted = unmerged.filter(isDeleted);
         if (deleted.length > 0) await exec("merge", "git", "rm", "--quiet", "--", ...deleted);
-        const left = unmerged.filter((file) => !isDeleted(file));
+        const upstreams = unmerged.filter((file) => !isDeleted(file) && replaceable.has(file));
+        if (upstreams.length > 0) {
+          await exec("merge", "git", "checkout", "--theirs", "--", ...upstreams);
+          await exec("merge", "git", "add", "--", ...upstreams);
+        }
+        const left = unmerged.filter((file) => !isDeleted(file) && !replaceable.has(file));
         if (left.length > 0) {
           throw new StepFailed("merge", `conflicts to resolve by hand: ${left.join(", ")}`);
         }
@@ -217,13 +226,16 @@ export async function sync(options: SyncOptions): Promise<number> {
       name: "rebrand-check",
       run: async () => void (await exec("rebrand-check", node, "fork/rebrand.ts", "--check")),
     },
+    // Readiness lines seen on real runs: Vite's "➜  Local:   http://127.0.0.1:<port>/" (dev:web),
+    // and the desktop log's "INFO (#…): backend ready" once the window's server answers
+    // (dev:desktop prints Vite's line and Electron's "app ready" before that).
     {
       name: "smoke-web",
       run: async () => smoke("smoke-web", "dev:web", /\bLocal:\s+https?:\/\//u, 180_000),
     },
     {
       name: "smoke-desktop",
-      run: async () => smoke("smoke-desktop", "dev:desktop", /\bapp ready\b/u, 420_000),
+      run: async () => smoke("smoke-desktop", "dev:desktop", /\bbackend ready\b/u, 420_000),
     },
   ];
 

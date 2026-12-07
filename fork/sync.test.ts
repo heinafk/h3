@@ -245,6 +245,14 @@ NodeTest.test(
       recorder.smokes.map((smoke) => smoke.args.join(" ")),
       ["run dev:web", "run dev:desktop"],
     );
+    // Lines `pnpm run dev:web` and `pnpm run dev:desktop` printed on a real run (colours removed).
+    const [web, desktop] = recorder.smokes;
+    NodeAssert.match("  ➜  Local:   http://127.0.0.1:7401/", web!.ready);
+    NodeAssert.doesNotMatch("  VITE+ v1.8.0  ready in 515 ms", web!.ready);
+    NodeAssert.match("[02:58:15.876] INFO (#102): backend ready", desktop!.ready);
+    // dev:desktop starts the web dev server too, and Electron is up before its backend is.
+    NodeAssert.doesNotMatch("  ➜  Local:   http://127.0.0.1:7401/", desktop!.ready);
+    NodeAssert.doesNotMatch("[02:58:14.133] INFO (#1): app ready", desktop!.ready);
     NodeAssert.match(output, /sync\/v1\.1\.0 is ready/);
   },
 );
@@ -309,6 +317,30 @@ NodeTest.test(
       "app.txt",
     );
     NodeAssert.equal(fixture.git(fixture.root, "rev-parse", "main"), mainBefore);
+  },
+);
+
+NodeTest.test(
+  "a conflict in a quarantined test takes Upstream's side and quarantines it again",
+  async (t) => {
+    const fixture = makeFixture(t);
+    fixture.write(
+      fixture.upstream,
+      "scripts/deploy.test.ts",
+      'it("deploys", () => {});\nit("reads release.yml", () => { read(); });\n',
+    );
+    fixture.git(fixture.upstream, "commit", "--quiet", "-am", "touch the quarantined test");
+    fixture.git(fixture.upstream, "tag", "-a", "v1.2.0", "-m", "v1.2.0");
+
+    const { code, output } = await runSync(fixture, "v1.2.0", recordingRunner(fixture).runner);
+
+    NodeAssert.equal(code, 0, output);
+    NodeAssert.equal(currentBranch(fixture), "sync/v1.2.0");
+    NodeAssert.equal(
+      NodeFS.readFileSync(NodePath.join(fixture.root, "scripts/deploy.test.ts"), "utf8"),
+      'it("deploys", () => {});\n// [fork] quarantine: #9 reads release.yml\nit.skip("reads release.yml", () => { read(); });\n',
+    );
+    NodeAssert.equal(fixture.git(fixture.root, "status", "--porcelain"), "");
   },
 );
 

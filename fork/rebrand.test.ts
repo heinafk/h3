@@ -204,6 +204,18 @@ NodeTest.describe("rebrand", () => {
     NodeAssert.equal(checked.code, 0, checked.stdout + checked.stderr);
   });
 
+  NodeTest.it("applies the real rules to the tree given as the only argument", (t) => {
+    const root = makeTree(t, UPSTREAM_FILES);
+
+    const applied = NodeChildProcess.spawnSync(process.execPath, [SCRIPT, root], {
+      encoding: "utf8",
+    });
+
+    // The other real rules' files aren't in this tree, so they report TARGET NOT FOUND.
+    NodeAssert.equal(applied.status, 1);
+    NodeAssert.match(read(root, "apps/web/src/branding.ts"), /\?\? "H3"; \/\/ \[fork\]/);
+  });
+
   NodeTest.it("changes nothing when applied a second time", (t) => {
     const root = makeTree(t, UPSTREAM_FILES);
     rebrand(root);
@@ -258,6 +270,38 @@ NodeTest.describe("rebrand", () => {
     for (const [path, content] of Object.entries(allowed)) {
       NodeAssert.equal(read(root, path), content, path);
     }
+  });
+
+  NodeTest.it("--check reports server and package text the UI shows, not the t3 CLI's", (t) => {
+    const root = makeTree(t, {
+      ...UPSTREAM_FILES,
+      "apps/server/src/provider/ClaudeProvider.ts":
+        'const message = "Claude is disabled in T3 Code settings.";\n',
+      "packages/contracts/src/pullRequest.ts":
+        "return `No project in T3 Code is on ${this.host}.`;\n",
+      "packages/provider-pi/src/server/status.ts":
+        'message: "Pi is disabled in T3 Code settings.",\n',
+      "apps/server/src/cli/service.ts": 'Command.withDescription("Manage the T3 Code service."),\n',
+      "packages/provider-core/src/server/orchestrationInstructions.ts":
+        "`## T3 Code orchestration\n",
+    });
+    rebrand(root);
+
+    const checked = rebrand(root, "--check");
+
+    NodeAssert.equal(checked.code, 1);
+    NodeAssert.deepEqual(
+      checked.stdout
+        .split("\n")
+        .filter((line) => line !== "")
+        .map((line) => line.split(":")[0])
+        .sort(),
+      [
+        "apps/server/src/provider/ClaudeProvider.ts",
+        "packages/contracts/src/pullRequest.ts",
+        "packages/provider-pi/src/server/status.ts",
+      ],
+    );
   });
 
   NodeTest.it("reports a rule whose target text has disappeared", (t) => {
@@ -463,6 +507,47 @@ NodeTest.describe("rebrand", () => {
     NodeAssert.equal(rebrand(root, "--check").code, 0);
   });
 
+  NodeTest.it("writes 'an H3' where Upstream wrote 'a T3 Code', and only there", (t) => {
+    const files = ["apps/web/src/Palette.tsx"];
+    const rules = [
+      { kind: "rename", from: "a T3 Code", to: "an H3", files },
+      { kind: "rename", from: "A T3 Code", to: "An H3", files },
+      { kind: "rename", from: "T3 Code", to: "H3", files },
+    ];
+    const root = makeTree(
+      t,
+      {
+        "apps/web/src/Palette.tsx": [
+          "// Opens a T3 Code problem report.",
+          "export const a = gt`An agent investigates a T3 Code problem`;",
+          'export const b = "A T3 Code server is already running.";',
+          'export const c = gt({ context: "a T3 Code server to pick" })`Environment`;',
+          'export const d = "Signed in via T3 Code\\na T3 Code thread";',
+          "",
+        ].join("\n"),
+      },
+      rules,
+    );
+
+    const applied = rebrand(root);
+    const again = rebrand(root);
+
+    NodeAssert.equal(applied.code, 0, applied.stderr);
+    NodeAssert.equal(
+      read(root, "apps/web/src/Palette.tsx"),
+      [
+        "// Opens a T3 Code problem report.",
+        "export const a = gt`An agent investigates an H3 problem`;",
+        'export const b = "An H3 server is already running.";',
+        'export const c = gt({ context: "an H3 server to pick" })`Environment`;',
+        'export const d = "Signed in via H3\\nan H3 thread";',
+        "",
+      ].join("\n"),
+    );
+    NodeAssert.equal(again.code, 0, again.stderr);
+    NodeAssert.doesNotMatch(again.stdout, /rebranded/);
+  });
+
   NodeTest.it("reports a rename rule whose file no longer names T3 Code at all", (t) => {
     const rules = [{ kind: "rename", from: "T3 Code", to: "H3", files: ["apps/web/src/a.ts"] }];
     const root = makeTree(t, { "apps/web/src/a.ts": 'export const name = "Other";\n' }, rules);
@@ -478,8 +563,7 @@ NodeTest.describe("rebrand", () => {
       {
         kind: "catalog",
         dir: "apps/web/src/i18n/translations",
-        from: "T3 Code",
-        to: "H3",
+        renames: [{ from: "T3 Code", to: "H3" }],
         keys: { aaaa000000000001: "bbbb000000000001", aaaa000000000002: "bbbb000000000002" },
       },
     ];
@@ -527,13 +611,84 @@ NodeTest.describe("rebrand", () => {
     NodeAssert.equal(rebrand(root, "--check").code, 0);
   });
 
+  NodeTest.it("renames localized spellings and fixes the English article in catalogs", (t) => {
+    const rules = [
+      {
+        kind: "catalog",
+        dir: "apps/web/src/i18n/translations",
+        renames: [
+          { from: "a T3 Code", to: "an H3", locales: ["en"] },
+          { from: "T3 Code", to: "H3" },
+          { from: "T3-Code", to: "H3" },
+        ],
+        keys: { aaaa000000000001: "bbbb000000000001", aaaa000000000002: "bbbb000000000002" },
+      },
+    ];
+    const catalog = (entries: Record<string, string>) =>
+      `{\n${Object.entries(entries)
+        .map(([key, value]) => `  ${JSON.stringify(key)}: ${JSON.stringify(value)}`)
+        .join(",\n")}\n}\n`;
+    const dir = "apps/web/src/i18n/translations";
+    const root = makeTree(
+      t,
+      {
+        [`${dir}/en.json`]: catalog({
+          aaaa000000000001: "Update a T3 Code version, via T3 Code.",
+          // Moved by an earlier Rebrand that did not know the German spelling yet.
+          bbbb000000000002: "Open H3 home",
+        }),
+        [`${dir}/de.json`]: catalog({
+          aaaa000000000001: "Aktualisiere eine T3-Code-Version.",
+          bbbb000000000002: "T3-Code-Startseite öffnen",
+        }),
+        [`${dir}/pt-BR.json`]: catalog({
+          aaaa000000000001: "Atualize a T3 Code.",
+          bbbb000000000002: "Abrir a T3 Code",
+        }),
+      },
+      rules,
+    );
+
+    const applied = rebrand(root);
+
+    NodeAssert.equal(applied.code, 0, applied.stderr);
+    NodeAssert.deepEqual(JSON.parse(read(root, `${dir}/en.json`)), {
+      bbbb000000000001: "Update an H3 version, via H3.",
+      bbbb000000000002: "Open H3 home",
+    });
+    NodeAssert.deepEqual(JSON.parse(read(root, `${dir}/de.json`)), {
+      bbbb000000000001: "Aktualisiere eine H3-Version.",
+      bbbb000000000002: "H3-Startseite öffnen",
+    });
+    NodeAssert.deepEqual(JSON.parse(read(root, `${dir}/pt-BR.json`)), {
+      bbbb000000000001: "Atualize a H3.",
+      bbbb000000000002: "Abrir a H3",
+    });
+    NodeAssert.equal(rebrand(root, "--check").code, 0);
+  });
+
+  NodeTest.it("--check reports the German spelling T3-Code", (t) => {
+    const root = makeTree(t, {
+      ...UPSTREAM_FILES,
+      "apps/desktop/src/i18n/translations/de.json": '{\n  "cccc000000000000": "T3-Code-App"\n}\n',
+    });
+    rebrand(root);
+
+    const checked = rebrand(root, "--check");
+
+    NodeAssert.equal(checked.code, 1);
+    NodeAssert.match(
+      checked.stdout,
+      /^apps\/desktop\/src\/i18n\/translations\/de\.json:2: T3-Code: /m,
+    );
+  });
+
   NodeTest.it("reports a catalog key that is neither the old nor the new one", (t) => {
     const rules = [
       {
         kind: "catalog",
         dir: "apps/web/src/i18n/translations",
-        from: "T3 Code",
-        to: "H3",
+        renames: [{ from: "T3 Code", to: "H3" }],
         keys: { aaaa000000000001: "bbbb000000000001" },
       },
     ];
