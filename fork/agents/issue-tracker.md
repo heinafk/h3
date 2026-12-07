@@ -1,6 +1,8 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
+Issues and specs for H3 live as GitHub issues in `heinafk/h3`. Use the `gh` CLI for all operations.
+
+This checkout has an `upstream` remote (`pingdotgg/t3code`), so `gh` defaults to Upstream. Pass `--repo heinafk/h3` on every `gh issue` and `gh pr` command, including the ones below.
 
 ## Conventions
 
@@ -14,9 +16,9 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 
-Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
+Do not rely on `gh` inferring the repo from `git remote -v`: here it picks Upstream. Always pass `--repo heinafk/h3`, and use `heinafk/h3` for `<owner>/<repo>` in `gh api` paths.
 
-File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, `gh` can default to the upstream parent, so before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner` and confirm it with the user if it is not their repo.
+File issues only into `heinafk/h3`. Never file into Upstream (`pingdotgg/t3code`) or `mattpocock/skills` (the repo these skills come from).
 
 ## Pull requests as a triage surface
 

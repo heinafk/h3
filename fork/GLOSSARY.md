@@ -1,0 +1,28 @@
+# H3 Glossary
+
+H3 is a personal, unofficial fork of T3 Code. These are the words H3's docs, issues, tickets and tooling use.
+
+## Terms
+
+**Upstream**
+pingdotgg/t3code.
+
+**Release**
+A stable tag `vX.Y.Z`; nightlies never count.
+
+**Sync**
+The whole procedure of bringing one Release into H3: merge, Rebrand and checks.
+
+**Sync Branch**
+`sync/vX.Y.Z`.
+
+**Fork Marker**
+A `[fork]` comment around H3's edit inside an Upstream file.
+
+**Rebrand**
+Re-applying H3's name, icons and notice to Upstream files; one step of a Sync.
+
+## Relationships
+
+- A **Sync** brings in exactly one **Release**, on its own **Sync Branch**.
+- **Rebrand** is one step of a **Sync**. It is preferred over **Fork Marker** edits for changing Upstream files.

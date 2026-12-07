@@ -1,3 +1,9 @@
+<!-- [fork] H3 rules -->
+
+This repo is H3, a fork of T3 Code. Also read and follow @fork/AGENTS.md.
+
+<!-- [/fork] -->
+
 # T3 Code
 
 T3 Code is a minimal GUI for coding agents. A Node WebSocket server wraps provider CLIs and agents (Codex, Claude Code, Cursor, Grok, OpenCode, Antigravity, Kiro, Pi, Muse Code, fx) and serves web, desktop, and mobile clients.
