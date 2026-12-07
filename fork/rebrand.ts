@@ -196,6 +196,24 @@ const CATALOG_RULES: readonly Rule[] = Object.entries(
   >,
 ).map(([dir, keys]) => ({ kind: "catalog", dir, from: "T3 Code", to: "H3", keys }));
 
+// Renaming shortens one JSX message enough that the formatter re-flows it and drops its `{" "}`,
+// which changes the message and its key. These rules write the formatted form and its English
+// catalog value directly, so formatting the rebranded tree keeps `i18n:check` green.
+const REFLOWED_MESSAGE_RULES: readonly Rule[] = [
+  {
+    kind: "replace",
+    file: "apps/web/src/components/settings/CaptureShortcutConfig.tsx",
+    from: 'Turn capture off in H3 to stop it. Remove the shortcut from <Var>{desktop}</Var>{" "}\n to free up the keys.',
+    to: "Turn capture off in H3 to stop it. Remove the shortcut from <Var>{desktop}</Var> to\n free up the keys.",
+  },
+  {
+    kind: "replace",
+    file: "apps/web/src/i18n/translations/en.json",
+    from: '"5b7e0b03753a21fe": [\n "Turn capture off in H3 to stop it. Remove the shortcut from ",\n { "i": 1, "v": "v" },\n " ",\n "to free up the keys."\n ]',
+    to: '"5b7e0b03753a21fe": [\n "Turn capture off in H3 to stop it. Remove the shortcut from ",\n { "i": 1, "v": "v" },\n " to free up the keys."\n ]',
+  },
+];
+
 // Placeholder icons from fork/icons/generate.ts over every Upstream icon dev:web and dev:desktop
 // can show, for all three channels (dev, nightly, prod), plus the dev copies in apps/web/public.
 function iconSwaps(dir: string, app: string, web: string, extraLayers: readonly string[]): Rule[] {
@@ -338,8 +356,7 @@ const TEST_EXPECTATION_RULES: readonly Rule[] = [
   ),
 ];
 
-// Rule groups by ticket, so parallel edits merge cleanly. #7 adds the desktop data folders, app id
-// and the matching Upstream test expectations.
+// Rule groups by ticket (#11, #7, #6), so parallel edits merge cleanly.
 const RULES: readonly Rule[] = [
   // #11: the app name switch and the unofficial-fork notice.
   {
@@ -371,6 +388,107 @@ const RULES: readonly Rule[] = [
     ].join("\n"),
     guard: "{/* H3 unofficial-fork notice (fork/rebrand.ts) */}",
   },
+  // Desktop identity (#7): H3 never reads or writes the installed T3 Code app's folders under the OS app-data directory
+  // (~/Library/Application Support on macOS). Data folders: dev h3-dev, packaged h3. The legacy
+  // names Upstream adopts or migrates from become H3's own (H3 (Dev), H3 (Alpha), h3-v1), which
+  // never exist, so those branches are inert. The protocol scheme and packaging bundle id stay.
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopUserData.ts",
+    from: [
+      '      ? { current: "t3code-dev", legacy: "T3 Code (Dev)" }',
+      '      : { current: "t3code-v2", legacy: "T3 Code (Alpha)" };',
+    ].join("\n"),
+    to: [
+      '      ? { current: "h3-dev", legacy: "H3 (Dev)" } // [fork] H3 data folders',
+      '      : { current: "h3", legacy: "H3 (Alpha)" };',
+    ].join("\n"),
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopUserData.ts",
+    from: '      : path.join(input.appDataDirectory, "t3code", "Local State");',
+    to: '      : path.join(input.appDataDirectory, "h3-v1", "Local State"); // [fork] H3 data folder',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopLegacyLocalStorage.ts",
+    from: 'const V1_PROFILE_NAMES = ["T3 Code (Alpha)", "t3code"];',
+    to: 'const V1_PROFILE_NAMES = ["H3 (Alpha)", "h3-v1"]; // [fork] H3 data folders',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/backend/DesktopBackendRecovery.ts",
+    from: 'const directoryName = "t3code-backend-recovery";',
+    to: 'const directoryName = "h3-backend-recovery"; // [fork] H3 data folder',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopEnvironment.ts",
+    from: '      isDevelopment ? "com.t3tools.t3code.dev" : "com.t3tools.t3code",',
+    to: '      isDevelopment ? "dev.h3.app.dev" : "dev.h3.app",',
+  },
+  // Upstream's tests of the above.
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopUserData.test.ts",
+    from: 'it.effect.each(["t3code", "T3 Code (Alpha)"])(',
+    to: 'it.effect.each(["h3-v1", "H3 (Alpha)"])(',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopUserData.test.ts",
+    from: 'const destination = path.join(directory, "t3code-v2");',
+    to: 'const destination = path.join(directory, "h3");',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopUserData.test.ts",
+    from: 'yield* fs.makeDirectory(path.join(directory, "T3 Code (Alpha)"), { recursive: true });',
+    to: 'yield* fs.makeDirectory(path.join(directory, "H3 (Alpha)"), { recursive: true });',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopAppIdentity.test.ts",
+    from: "input.legacyPathExists === true && /T3 Code \\((Alpha|Dev)\\)/.test(path),",
+    to: "input.legacyPathExists === true && /H3 \\((Alpha|Dev)\\)/.test(path),",
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopAppIdentity.test.ts",
+    from: 'assert.equal(userDataPath, "/Users/alice/Library/Application Support/t3code-v2");',
+    to: 'assert.equal(userDataPath, "/Users/alice/Library/Application Support/h3");',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopClerk.test.ts",
+    from: 'platform: "darwin" as const,\n      userData: "/tmp/app-data/t3code-v2",',
+    to: 'platform: "darwin" as const,\n      userData: "/tmp/app-data/h3",',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopClerk.test.ts",
+    from: 'platform: "win32" as const,\n      userData: "/tmp/app-data/t3code-v2",',
+    to: 'platform: "win32" as const,\n      userData: "/tmp/app-data/h3",',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopClerk.test.ts",
+    from: 'userData: "/tmp/app-data/t3code-dev",',
+    to: 'userData: "/tmp/app-data/h3-dev",',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopClerk.test.ts",
+    from: '"setPath:userData:/tmp/app-data/t3code-v2",',
+    to: '"setPath:userData:/tmp/app-data/h3",',
+  },
+  {
+    kind: "replace",
+    file: "apps/desktop/src/backend/DesktopBackendRecovery.test.ts",
+    from: 'NodePath.join(appDataDirectory, "t3code-backend-recovery");',
+    to: 'NodePath.join(appDataDirectory, "h3-backend-recovery");',
+  },
 
   // #6: the rest of the visible branding (web UI, desktop shell, client strings, locale catalogs,
   // links to t3.codes, the wordmark and the icons).
@@ -378,6 +496,7 @@ const RULES: readonly Rule[] = [
   { kind: "rename", from: "T3 Code", to: "H3", files: DESKTOP_RENAMED_FILES },
   { kind: "rename", from: "T3 Code", to: "H3", files: CLIENT_PACKAGE_RENAMED_FILES },
   ...CATALOG_RULES,
+  ...REFLOWED_MESSAGE_RULES,
   {
     kind: "replace",
     file: "apps/desktop/package.json",

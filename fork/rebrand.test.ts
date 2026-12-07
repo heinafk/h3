@@ -220,6 +220,48 @@ NodeTest.describe("rebrand", () => {
     NodeAssert.match(checked.stdout, /^README\.md: .*older version of this edit/m);
   });
 
+  NodeTest.it("rewrites the same text in several places when each rule gives context", (t) => {
+    // Shaped like #7's desktop data-folder rules for Upstream's DesktopClerk tests.
+    const rules = [
+      {
+        kind: "replace",
+        file: "apps/desktop/src/Clerk.test.ts",
+        from: 'platform: "darwin" as const,\n      userData: "/tmp/app-data/t3code-v2",',
+        to: 'platform: "darwin" as const,\n      userData: "/tmp/app-data/h3",',
+      },
+      {
+        kind: "replace",
+        file: "apps/desktop/src/Clerk.test.ts",
+        from: 'platform: "win32" as const,\n      userData: "/tmp/app-data/t3code-v2",',
+        to: 'platform: "win32" as const,\n      userData: "/tmp/app-data/h3",',
+      },
+    ];
+    const upstream = [
+      "const cases = [",
+      "    {",
+      '      platform: "darwin" as const,',
+      '      userData: "/tmp/app-data/t3code-v2",',
+      "    },",
+      "    {",
+      '      platform: "win32" as const,',
+      '      userData: "/tmp/app-data/t3code-v2",',
+      "    },",
+      "];",
+      "",
+    ].join("\n");
+    const root = makeTree(t, { "apps/desktop/src/Clerk.test.ts": upstream }, rules);
+
+    const applied = rebrand(root);
+    const again = rebrand(root);
+
+    NodeAssert.equal(applied.code, 0, applied.stderr);
+    NodeAssert.equal(
+      read(root, "apps/desktop/src/Clerk.test.ts"),
+      upstream.replaceAll("t3code-v2", "h3"),
+    );
+    NodeAssert.doesNotMatch(again.stdout, /rebranded/);
+  });
+
   NodeTest.it("still counts an edit as applied after the formatter re-wraps it", (t) => {
     const rules = [
       {
