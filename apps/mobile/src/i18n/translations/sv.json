@@ -4382,10 +4382,10 @@
   "ece7c59acc26a52f": "Löser deltan",
   "72ff7998c0bc5796": "Checkar ut filer",
   "f999afca00c8768e": "Har stannat",
-  "1c0b60942485e277": [["organization"], " hanterar uppdateringar av T3 Code."],
-  "3790963245580be2": [
+  "96b2f5e87dfc0a79": [["organization"], " hanterar uppdateringar av H3."],
+  "47be4bcfe7c077b5": [
     ["organization"],
-    " hanterar uppdateringar av T3 Code. Bara stabila versioner kan installeras."
+    " hanterar uppdateringar av H3. Bara stabila versioner kan installeras."
   ],
   "78f24f0bffc911e5": [["organization"], " begränsar trådar till Övervakat."],
   "3d01047596ba4f86": [["organization"], " begränsar trådar till Godkänn ändringar automatiskt."],
@@ -4423,7 +4423,7 @@
   "173fdc5b4643db9d": "Inte installerad på den här datorn.",
   "844111bf06abda7b": "Behöver åtkomst till nyckelringen för att läsa sina cookies.",
   "5200d1e06ba2b6af": "Ingen krypteringsnyckel i nyckelringen. Logga in i webbläsaren en gång och försök sedan igen.",
-  "5ca851d41763ed6e": "Ge T3 Code Full skivåtkomst i Systeminställningar → Integritet och säkerhet och försök sedan igen.",
+  "d0155074137f0b0b": "Ge H3 Full skivåtkomst i Systeminställningar → Integritet och säkerhet och försök sedan igen.",
   "0014fd338f658c7e": "Avsluta webbläsaren först så att dess cookie-databas kan läsas.",
   "a9c9b92f663fa340": "Import från den här webbläsaren går inte på den här plattformen.",
   "d8429a8868b599d8": "Systemets nyckelring kunde inte nås. Kontrollera att skrivbordets nyckelring körs och är upplåst och försök sedan igen.",
@@ -6994,23 +6994,23 @@
     ["host"],
     "."
   ],
-  "c74f5d4944999841": [
-    "Den här klienten kräver en nyare server. Uppdatera T3 Code på ",
+  "32974c627a321f18": [
+    "Den här klienten kräver en nyare server. Uppdatera H3 på ",
     ["host"],
     " för att ansluta."
   ],
   "061db4286660c980": "Den här enheten är offline",
   "7ada273df5553bca": "Den här enheten läser fortfarande in sin T3 Connect-inloggning",
   "bc1e9f13486ec3a5": [["host"], " väntar på att någon ska godkänna den här enheten"],
-  "48914c27b7c236c1": [["host"], " kör en äldre T3 Code"],
+  "9c115c786ef15e78": [["host"], " kör en äldre H3"],
   "1264a8595d7f54c0": "Den här enhetens klocka går fel",
   "7f1fbbeca06af652": [["host"], " är inte länkad till ditt T3 Connect-konto"],
   "a74cb03733de05dd": "T3 Connect returnerade ett fel",
   "9cb566bb725d2984": ["Tunneln för ", ["host"], " håller fortfarande på att konfigureras"],
   "57dea97fc7fb406f": ["T3 Connect är inte aktiverat för ", ["host"]],
   "ec84381209552a7a": ["Tunneln för ", ["host"], " är offline"],
-  "ff7dd3aab2eb7853": ["Tunneln fungerar, men T3 Code på ", ["host"], " svarade inte"],
-  "d5e292bd317ce0f5": ["T3 Code på ", ["host"], " skickade ett oväntat svar"],
+  "b2f46a198b62bd24": ["Tunneln fungerar, men H3 på ", ["host"], " svarade inte"],
+  "4a07f0c7ba939f6c": ["H3 på ", ["host"], " skickade ett oväntat svar"],
   "1eaee247ae41504e": ["Tunneladressen för ", ["host"], " kunde inte slås upp"],
   "e10f24b8aaffb6cc": ["Den säkra anslutningen till tunneln för ", ["host"], " misslyckades"],
   "89afd6fd3f7e1da0": ["Tunneln för ", ["host"], " nekade anslutningen"],
@@ -7020,16 +7020,16 @@
   "c987a6d0235cc6c4": "Den här enheten når inte T3 Connect",
   "8f820ec6dbabefd2": ["Den här enheten når inte tunneln för ", ["host"]],
   "5ec39810fe974f5c": ["T3 Connect kunde inte nå tunneln för ", ["host"]],
-  "51ae508ed80acee6": ["T3 Code på ", ["host"], " godtog inte den här enheten"],
-  "0bdc021cb93821d7": ["T3 Code på ", ["host"], " svarade inte"],
+  "7785dfb61870c19c": ["H3 på ", ["host"], " godtog inte den här enheten"],
+  "0158994a9fff0e78": ["H3 på ", ["host"], " svarade inte"],
   "bb54c41bcdcd711b": [
     "Öppna Inställningar > Delning och åtkomst på ",
     ["host"],
     " eller kör `t3 connect status`."
   ],
-  "b3fb340aca1c3cf1": "Anslut den här enheten till internet. T3 Code återansluter av sig själv.",
-  "6c121f1343c70355": "Vänta en stund. T3 Code försöker igen av sig själv.",
-  "50aa3d832d08ed63": "Om den fortsätter att vänta, läs in igen eller starta om T3 Code på den här enheten.",
+  "634f95cfddb42e3e": "Anslut den här enheten till internet. H3 återansluter av sig själv.",
+  "776c468702e2eb69": "Vänta en stund. H3 försöker igen av sig själv.",
+  "f95d54b9848d7385": "Om den fortsätter att vänta, läs in igen eller starta om H3 på den här enheten.",
   "d8acbd125d2486c5": [
     "Öppna Inställningar > Delning och åtkomst på en enhet som redan är ansluten till ",
     ["host"],
@@ -7049,7 +7049,7 @@
     ["host"],
     "."
   ],
-  "2cdb53a074eaf3e2": ["Uppdatera T3 Code på ", ["host"], "."],
+  "9bebf6faa3d2a12b": ["Uppdatera H3 på ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Aktivera automatiskt datum och tid på den här enheten och på ",
     ["host"],
@@ -7061,18 +7061,18 @@
     ["host"],
     " och aktivera T3 Connect."
   ],
-  "5aa542d96a0586e4": "Vänta en minut. T3 Code försöker igen av sig själv.",
-  "da20a85d67fc4a71": "Vänta några minuter. T3 Code försöker igen av sig själv.",
+  "2162206f68357338": "Vänta en minut. H3 försöker igen av sig själv.",
+  "2573b81684740089": "Vänta några minuter. H3 försöker igen av sig själv.",
   "e3f82d69d5f4af68": "Om det fortsätter att misslyckas, kopiera diagnostiken och rapportera det.",
-  "22c061bbf746d551": ["Se till att ", ["host"], " är vaken och att T3 Code körs på den."],
+  "1afde2878bb1e35a": ["Se till att ", ["host"], " är vaken och att H3 körs på den."],
   "39eb7a38b5f05efa": [
     "Ett VPN eller en Tailscale-exitnod på ",
     ["host"],
     " kan blockera tunneln (port 7844). Stäng av det eller tillåt tunneln."
   ],
-  "3819e28f9f4791d8": ["Öppna eller starta om T3 Code på ", ["host"], "."],
+  "7af792e0f20a162c": ["Öppna eller starta om H3 på ", ["host"], "."],
   "9bf7e48e6694d2cf": ["Se till att ", ["host"], " är vaken och online."],
-  "66be29976146fa46": "Starta om T3 Code på den här enheten.",
+  "badd6bf13d647e40": "Starta om H3 på den här enheten.",
   "a06bdd94d9a766d7": [
     "Om det fortsätter att misslyckas, ta bort ",
     ["host"],
@@ -7090,10 +7090,10 @@
     ["host"],
     "."
   ],
-  "af6e26f55b8534f4": ["Se till att T3 Code körs på ", ["host"], "."],
+  "6f91d96950594636": ["Se till att H3 körs på ", ["host"], "."],
   "908211dc25baaa25": "Försök igen. Om det fortsätter att misslyckas, kopiera diagnostiken.",
   "febd60fc49e52e52": ["Tunnel för ", ["host"]],
-  "77cf0dd437e97fc8": ["T3 Code på ", ["host"]],
+  "07ec82ae1b879e72": ["H3 på ", ["host"]],
   "19525502f7f9d83d": "Orsak",
   "142615b813f083e3": "HTTP-status",
   "5097e97ca9105f0b": "Försök",
@@ -7111,8 +7111,8 @@
     ["connectionId"],
     " är inte tillgänglig."
   ],
-  "14c3786a3f156c23": [
-    "Den här adressen kör nu en annan T3 Code-installation (",
+  "06709f39b2ce2601": [
+    "Den här adressen kör nu en annan H3-installation (",
     ["actual"],
     ", inte ",
     ["expected"],
@@ -7139,7 +7139,7 @@
     ],
     ")."
   ],
-  "c8b5aa11f271a13f": ["T3 Code på ", ["host"], " var för upptagen för att svara."],
+  "d049f76aa89d8a4a": ["H3 på ", ["host"], " var för upptagen för att svara."],
   "8abbb805af80b2a5": "Uppgifterna för parkopplingen är ogiltiga.",
   "f0d1a3ad1f6a872f": [
     "Den adressen leder till ",
@@ -7150,12 +7150,12 @@
   "78b74c9039fcde9a": "Bara sparade bearer-miljöer kan redigeras.",
   "3aebd53b885b54da": "Den sparade bearer-uppgiften är inte tillgänglig.",
   "91944040850cf263": "Miljöns etikett får inte vara tom.",
-  "b621c5f18bf15dbe": [
-    "Uppdatera T3 Code på ",
+  "b1fa62de684e37d5": [
+    "Uppdatera H3 på ",
     ["host"],
     " manuellt; det kan inte uppdatera sig självt."
   ],
-  "eb5348123c451d7e": [["host"], " kom inte tillbaka med en kompatibel version av T3 Code."],
+  "2d188e6aad3fae10": [["host"], " kom inte tillbaka med en kompatibel version av H3."],
   "967e098b5f1cd486": "Tillgänglig",
   "7ca97056e5a14fad": "Offline",
   "e5178e2feb17b236": "Ansluter...",
@@ -7286,7 +7286,7 @@
   "95690dfe04bff138": ["Reläet råkade ut för ett internt fel (", ["reason"], ")."],
   "451052f59781a678": "Reläet fick timeout innan begäran var klar (HTTP 504). Försök igen om några minuter. Om det fortsätter att misslyckas, kopiera spårnings-ID:t när du rapporterar det.",
   "cd1b7f7fe4209f60": ["Reläet returnerade en oväntad HTTP ", ["status"], "."],
-  "9aaa21da01497d8d": "Har varit offline ett tag, så dess T3 Connect-tunnel togs bort. Starta T3 Code på den datorn och uppdatera till den senaste versionen för att återansluta.",
+  "d5d2277a1302d1f6": "Har varit offline ett tag, så dess T3 Connect-tunnel togs bort. Starta H3 på den datorn och uppdatera till den senaste versionen för att återansluta.",
   "2047a3b7ca77f365": "Kunde inte läsa in reläets DPoP-bevisnyckel.",
   "9516251633488486": "Tidsgränsen nåddes vid utbyte av reläets DPoP-åtkomsttoken.",
   "1860144bdea16f13": "Tidsgränsen nåddes vid listning av reläets miljöer.",
@@ -7654,12 +7654,12 @@
   "94e485621988ab44": ["Sökväg: ", ["path"]],
   "ff56417bdb195448": ["Miljö: ", ["environment"]],
   "d4c2ae84e841347e": ["Det här tar bort ", ["count"], " grupperade projektposter."],
-  "883dcb0264d65bf1": "De trådarna och eventuella arkiverade trådar tas bort från T3 Code. Leverantörssessioner behålls.",
-  "f8991a490732b907": "Eventuella arkiverade trådar tas bort från T3 Code. Leverantörssessioner behålls.",
+  "c9f82d1ce12ccadf": "De trådarna och eventuella arkiverade trådar tas bort från H3. Leverantörssessioner behålls.",
+  "1908067d90e5e74c": "Eventuella arkiverade trådar tas bort från H3. Leverantörssessioner behålls.",
   "bebcd316dae945d9": "Det här tar bara bort projektposterna, inte filerna på disken.",
   "35dbd4fa0d95b57e": "Andra poster i det här grupperade projektet påverkas inte.",
   "0e54bead1984a4c7": "Den här åtgärden kan inte ångras.",
-  "fc2ffe5f298d89fa": "Den här miljösessionen är inte längre giltig (invalid_credential). Uppdatera sidan eller avsluta och öppna T3 Code igen.",
+  "dfa7bcaa82f2446a": "Den här miljösessionen är inte längre giltig (invalid_credential). Uppdatera sidan eller avsluta och öppna H3 igen.",
   "f35ed412353e4761": "Miljön svarade inte på PR-begäran.",
   "fbd8f6c6e68baa18": "Miljön togs bort.",
   "d08ccb18ce9f350f": "Miljöns HTTP-anslutning är inte klar.",
@@ -7890,7 +7890,7 @@
   "86fd5e56fce46f08": "Konfigurerad hook",
   "983f531acc51c3c2": "Varför får jag den här frågan?",
   "2f74dfe54d8347e3": "Full åtkomst hoppar över godkännanden, men en fråga-regel i agentens egna inställningar matchar den här åtgärden, så den frågar ändå. Ta bort eller begränsa regeln för att slippa de här frågorna.",
-  "ec72bcb7a2beb08b": "Full åtkomst hoppar över godkännanden, men agenten stannar ändå för några egna säkerhetskontroller som ingen inställning kan hoppa över, till exempel en radering vars sökväg den inte kan verifiera. T3 Code kan inte stänga av dem, så kontrollera begäran och godkänn den om den är vad du väntar dig.",
+  "1fc4cfa699fc37ce": "Full åtkomst hoppar över godkännanden, men agenten stannar ändå för några egna säkerhetskontroller som ingen inställning kan hoppa över, till exempel en radering vars sökväg den inte kan verifiera. H3 kan inte stänga av dem, så kontrollera begäran och godkänn den om den är vad du väntar dig.",
   "1c7d050a23500052": [
     [
       "count",
@@ -9879,15 +9879,15 @@
   "b6696b946a92478c": [["name"], " (installation, när klar)"],
   "28876a1af0f91aaf": [["name"], " (installation)"],
   "88cabe9d3d76aa3c": [["name"], " (när klar)"],
-  "1d532ae8b2574e59": [
+  "f8c8b494fc02da90": [
     "Den här prompten är längre än ",
     ["maxLength"],
-    " tecken, så T3 Code öppnade den inte."
+    " tecken, så H3 öppnade den inte."
   ],
-  "6c259b0d84925fb1": "Den här prompten innehöll bara dolda tecken, så den kan vara skadlig. T3 Code öppnade den inte.",
-  "5ce2e1997e265e92": "Den här länken pekar på en pull request som T3 Code inte kan läsa.",
+  "8119df4046bb7eef": "Den här prompten innehöll bara dolda tecken, så den kan vara skadlig. H3 öppnade den inte.",
+  "9dccba9873d7f968": "Den här länken pekar på en pull request som H3 inte kan läsa.",
   "7e2a2a42f64ae9aa": "Den här länken har ingen prompt.",
-  "a1c2c8fb58478ef7": "Den här länken pekar på ett repo som T3 Code inte kan läsa.",
+  "af0f8c3ec31d97e2": "Den här länken pekar på ett repo som H3 inte kan läsa.",
   "f6dd82054d2c8b75": [
     "När du stoppar skickar ",
     ["environment"],

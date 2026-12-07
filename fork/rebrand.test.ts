@@ -11,6 +11,24 @@ const REPO_ROOT = NodePath.join(import.meta.dirname, "..");
 const NOTICE =
   "**H3** is my personal, unofficial fork of T3 Code. I customize it and add features I want on top of the T3 Code source. H3 is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.";
 
+// Rules shaped like the real ones in fork/rebrand.ts, over a small fixture tree. The fixture rules
+// live in the tree (rules.json), so a test controls exactly which Upstream files exist.
+const RULES = [
+  {
+    kind: "replace",
+    file: "apps/web/src/branding.ts",
+    from: 'export const APP_BASE_NAME = injectedDesktopAppBranding?.baseName ?? "T3 Code";',
+    to: 'export const APP_BASE_NAME = injectedDesktopAppBranding?.baseName ?? "H3"; // [fork] H3 app name',
+  },
+  {
+    kind: "replace",
+    file: "README.md",
+    from: '<p align="center">',
+    to: `<!-- H3 notice -->\n${NOTICE}\n\n<p align="center">`,
+    guard: "<!-- H3 notice -->",
+  },
+];
+
 // Snippets copied from Upstream v0.1.14, around the places Rebrand edits.
 const UPSTREAM_FILES: Record<string, string> = {
   "apps/web/src/branding.ts": [
@@ -18,18 +36,6 @@ const UPSTREAM_FILES: Record<string, string> = {
     "",
     "const injectedDesktopAppBranding = readInjectedDesktopAppBranding();",
     'export const APP_BASE_NAME = injectedDesktopAppBranding?.baseName ?? "T3 Code";',
-    "",
-  ].join("\n"),
-  "apps/web/src/components/settings/SettingsPanels.tsx": [
-    "export function AboutSettingsPanel() {",
-    "  return (",
-    "    <SettingsPageContainer>",
-    '      <SettingsSection id="about" title={gt`App`}>',
-    "        <MobileAppSettingsRow />",
-    "      </SettingsSection>",
-    "    </SettingsPageContainer>",
-    "  );",
-    "}",
     "",
   ].join("\n"),
   "README.md": [
@@ -42,12 +48,17 @@ const UPSTREAM_FILES: Record<string, string> = {
   ].join("\n"),
 };
 
-function makeTree(t: NodeTest.TestContext, files: Record<string, string>): string {
+function makeTree(
+  t: NodeTest.TestContext,
+  files: Record<string, string>,
+  rules: readonly object[] = RULES,
+): string {
   const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "rebrand-test-"));
   t.after(() => NodeFS.rmSync(root, { recursive: true, force: true }));
   for (const [path, content] of Object.entries(files)) {
     write(root, path, content);
   }
+  write(root, "fork/rules.json", JSON.stringify(rules));
   return root;
 }
 
@@ -65,38 +76,36 @@ function snapshot(root: string): Record<string, string> {
   for (const entry of NodeFS.readdirSync(root, { recursive: true, withFileTypes: true })) {
     if (entry.isFile()) {
       const path = NodePath.join(entry.parentPath, entry.name);
-      files[NodePath.relative(root, path)] = NodeFS.readFileSync(path, "utf8");
+      files[NodePath.relative(root, path)] = NodeFS.readFileSync(path).toString("base64");
     }
   }
   return files;
 }
 
-function rebrand(...args: string[]) {
-  const result = NodeChildProcess.spawnSync(process.execPath, [SCRIPT, ...args], {
-    encoding: "utf8",
-  });
+// Runs Rebrand on a fixture tree with the tree's own rules.json, as `node fork/rebrand.ts` would.
+function rebrand(root: string, ...args: string[]) {
+  const result = NodeChildProcess.spawnSync(
+    process.execPath,
+    [SCRIPT, ...args, "--rules", NodePath.join(root, "fork/rules.json"), root],
+    { encoding: "utf8" },
+  );
   return { code: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
 NodeTest.describe("rebrand", () => {
-  NodeTest.it("brands the app name, README and About notice, after which --check passes", (t) => {
+  NodeTest.it("brands the app name and README notice, after which --check passes", (t) => {
     const root = makeTree(t, UPSTREAM_FILES);
 
     const applied = rebrand(root);
     NodeAssert.equal(applied.code, 0, applied.stderr);
 
-    NodeAssert.ok(read(root, "README.md").startsWith(`${NOTICE}\n`));
+    NodeAssert.ok(read(root, "README.md").startsWith(`<!-- H3 notice -->\n${NOTICE}\n`));
     NodeAssert.match(
       read(root, "apps/web/src/branding.ts"),
       /APP_BASE_NAME = injectedDesktopAppBranding\?\.baseName \?\? "H3"; \/\/ \[fork\]/,
     );
-    NodeAssert.ok(
-      read(root, "apps/web/src/components/settings/SettingsPanels.tsx").includes(
-        NOTICE.replace("**H3**", "H3"),
-      ),
-    );
 
-    const checked = rebrand("--check", root);
+    const checked = rebrand(root, "--check");
     NodeAssert.equal(checked.code, 0, checked.stdout + checked.stderr);
   });
 
@@ -119,13 +128,13 @@ NodeTest.describe("rebrand", () => {
     });
     rebrand(root);
 
-    const checked = rebrand("--check", root);
+    const checked = rebrand(root, "--check");
 
     NodeAssert.equal(checked.code, 1);
     NodeAssert.match(checked.stdout, /^apps\/web\/src\/components\/Header\.tsx:3: T3 Code/m);
   });
 
-  NodeTest.it("leaves allowlisted files, comments and internal identifiers alone", (t) => {
+  NodeTest.it("leaves allowlisted files, comments, tests and internal identifiers alone", (t) => {
     const allowed: Record<string, string> = {
       LICENSE: "Copyright (c) T3 Tools Inc. T3 Code\n",
       "TRADEMARK.md": "T3 Code is a trademark. See https://t3.codes\n",
@@ -133,6 +142,10 @@ NodeTest.describe("rebrand", () => {
       "apps/web/src/terminal/fonts/LICENSE.opencode": "T3 Code\n",
       ".repos/other/README.md": "T3 Code\n",
       "fork/notes.md": "H3 is a fork of T3 Code.\n",
+      "apps/mobile/src/App.tsx": 'const title = "T3 Code";\n',
+      "apps/web/src/Header.test.tsx": 'expect(title).toBe("T3 Code");\n',
+      "packages/shared/src/connectAuth.ts":
+        'export const DEFAULT_HOSTED_APP_URL = "https://app.t3.codes";\n',
       "apps/web/src/internal.ts": [
         'import { thing } from "@t3tools/contracts";',
         "// T3 Code keeps this for the t3 CLI.",
@@ -144,7 +157,7 @@ NodeTest.describe("rebrand", () => {
     const root = makeTree(t, { ...UPSTREAM_FILES, ...allowed });
 
     rebrand(root);
-    const checked = rebrand("--check", root);
+    const checked = rebrand(root, "--check");
 
     NodeAssert.equal(checked.code, 0, checked.stdout);
     for (const [path, content] of Object.entries(allowed)) {
@@ -162,7 +175,7 @@ NodeTest.describe("rebrand", () => {
 
     NodeAssert.equal(applied.code, 1);
     NodeAssert.match(applied.stderr, /TARGET NOT FOUND in apps\/web\/src\/branding\.ts/);
-    NodeAssert.ok(read(root, "README.md").startsWith(NOTICE), "other rules still apply");
+    NodeAssert.ok(read(root, "README.md").includes(NOTICE), "other rules still apply");
   });
 
   NodeTest.it("--check names a T3 icon file wherever it was copied", (t) => {
@@ -170,11 +183,11 @@ NodeTest.describe("rebrand", () => {
     write(
       root,
       "apps/web/public/favicon-16x16.png",
-      NodeFS.readFileSync(NodePath.join(REPO_ROOT, "assets/prod/t3-black-web-favicon-16x16.png")),
+      NodeFS.readFileSync(NodePath.join(REPO_ROOT, "fork/fixtures/t3-favicon-16x16.png")),
     );
     rebrand(root);
 
-    const checked = rebrand("--check", root);
+    const checked = rebrand(root, "--check");
 
     NodeAssert.equal(checked.code, 1);
     NodeAssert.match(checked.stdout, /^apps\/web\/public\/favicon-16x16\.png: T3 icon file/m);
@@ -185,9 +198,221 @@ NodeTest.describe("rebrand", () => {
     rebrand(root);
     write(root, "README.md", '<p align="center">\n</p>\n');
 
-    const checked = rebrand("--check", root);
+    const checked = rebrand(root, "--check");
 
     NodeAssert.equal(checked.code, 1);
     NodeAssert.match(checked.stdout, /^README\.md: rule not applied/m);
+  });
+
+  NodeTest.it("refuses to insert an edit again when an older version of it is present", (t) => {
+    const root = makeTree(t, {
+      ...UPSTREAM_FILES,
+      "README.md": `<!-- H3 notice -->\nAn older notice.\n\n<p align="center">\n</p>\n`,
+    });
+
+    const applied = rebrand(root);
+    const checked = rebrand(root, "--check");
+
+    NodeAssert.equal(applied.code, 1);
+    NodeAssert.match(applied.stderr, /README\.md: .*older version of this edit/);
+    NodeAssert.equal(read(root, "README.md").split("<!-- H3 notice -->").length, 2, "no duplicate");
+    NodeAssert.equal(checked.code, 1);
+    NodeAssert.match(checked.stdout, /^README\.md: .*older version of this edit/m);
+  });
+
+  NodeTest.it("still counts an edit as applied after the formatter re-wraps it", (t) => {
+    const rules = [
+      {
+        kind: "replace",
+        file: "apps/web/src/a.test.ts",
+        from: 'message,\n    "Restart T3 Code, then try again."',
+        to: 'message,\n    "Restart H3, then try again."',
+      },
+    ];
+    const root = makeTree(
+      t,
+      {
+        "apps/web/src/a.test.ts":
+          'it("x", () => {\n  assert.equal(\n    message,\n    "Restart T3 Code, then try again.",\n  );\n});\n',
+      },
+      rules,
+    );
+    NodeAssert.equal(rebrand(root).code, 0);
+    write(
+      root,
+      "apps/web/src/a.test.ts",
+      'it("x", () => {\n  assert.equal(message, "Restart H3, then try again.");\n});\n',
+    );
+
+    const again = rebrand(root);
+
+    NodeAssert.equal(again.code, 0, again.stderr);
+    NodeAssert.doesNotMatch(again.stdout, /rebranded/);
+    NodeAssert.equal(rebrand(root, "--check").code, 0);
+  });
+
+  NodeTest.it("renames visible text in listed files, keeping comments and allowed lines", (t) => {
+    const rules = [
+      {
+        kind: "rename",
+        from: "T3 Code",
+        to: "H3",
+        files: ["apps/web/src/Title.tsx", "apps/desktop/src/Shim.ts", "apps/web/index.html"],
+      },
+    ];
+    const root = makeTree(
+      t,
+      {
+        "apps/web/src/Title.tsx": [
+          "// T3 Code shows this title.",
+          "export const title = gt`Open T3 Code`;",
+          "export const Heading = () => <T>Restart T3 Code, then T3 Code works.</T>;",
+          "",
+        ].join("\n"),
+        "apps/desktop/src/Shim.ts": [
+          'export const MARKER = "Written by T3 Code: runs the desktop app\'s bundled t3 CLI.";',
+          'const MOVED = "T3 Code has moved or been removed.";',
+          "",
+        ].join("\n"),
+        "apps/web/index.html": "<title>T3 Code</title>\n",
+      },
+      rules,
+    );
+
+    const applied = rebrand(root);
+
+    NodeAssert.equal(applied.code, 0, applied.stderr);
+    NodeAssert.equal(
+      read(root, "apps/web/src/Title.tsx"),
+      [
+        "// T3 Code shows this title.",
+        "export const title = gt`Open H3`;",
+        "export const Heading = () => <T>Restart H3, then H3 works.</T>;",
+        "",
+      ].join("\n"),
+    );
+    NodeAssert.equal(
+      read(root, "apps/desktop/src/Shim.ts"),
+      [
+        'export const MARKER = "Written by T3 Code: runs the desktop app\'s bundled t3 CLI.";',
+        'const MOVED = "H3 has moved or been removed.";',
+        "",
+      ].join("\n"),
+    );
+    NodeAssert.equal(read(root, "apps/web/index.html"), "<title>H3</title>\n");
+    NodeAssert.equal(rebrand(root, "--check").code, 0);
+  });
+
+  NodeTest.it("reports a rename rule whose file no longer names T3 Code at all", (t) => {
+    const rules = [{ kind: "rename", from: "T3 Code", to: "H3", files: ["apps/web/src/a.ts"] }];
+    const root = makeTree(t, { "apps/web/src/a.ts": 'export const name = "Other";\n' }, rules);
+
+    const applied = rebrand(root);
+
+    NodeAssert.equal(applied.code, 1);
+    NodeAssert.match(applied.stderr, /TARGET NOT FOUND in apps\/web\/src\/a\.ts/);
+  });
+
+  NodeTest.it("re-keys renamed messages in every locale catalog, keeping translations", (t) => {
+    const rules = [
+      {
+        kind: "catalog",
+        dir: "apps/web/src/i18n/translations",
+        from: "T3 Code",
+        to: "H3",
+        keys: { aaaa000000000001: "bbbb000000000001", aaaa000000000002: "bbbb000000000002" },
+      },
+    ];
+    const root = makeTree(
+      t,
+      {
+        "apps/web/src/i18n/translations/en.json": [
+          "{",
+          '  "cccc000000000000": "Thread",',
+          '  "aaaa000000000001": "Restart T3 Code.",',
+          '  "aaaa000000000002": [',
+          '    ["host"],',
+          '    " runs an older T3 Code and a very long sentence that the formatter wrapped"',
+          "  ],",
+          '  "cccc000000000001": "Back"',
+          "}",
+          "",
+        ].join("\n"),
+        "apps/web/src/i18n/translations/de.json": [
+          "{",
+          '  "cccc000000000000": "Thread",',
+          '  "aaaa000000000001": "Starte T3 Code neu.",',
+          '  "aaaa000000000002": [["host"], " nutzt ein älteres T3 Code"],',
+          '  "cccc000000000001": "Zurück"',
+          "}",
+          "",
+        ].join("\n"),
+      },
+      rules,
+    );
+
+    const applied = rebrand(root);
+
+    NodeAssert.equal(applied.code, 0, applied.stderr);
+    NodeAssert.deepEqual(JSON.parse(read(root, "apps/web/src/i18n/translations/de.json")), {
+      cccc000000000000: "Thread",
+      bbbb000000000001: "Starte H3 neu.",
+      bbbb000000000002: [["host"], " nutzt ein älteres H3"],
+      cccc000000000001: "Zurück",
+    });
+    NodeAssert.deepEqual(
+      Object.keys(JSON.parse(read(root, "apps/web/src/i18n/translations/en.json"))),
+      ["cccc000000000000", "bbbb000000000001", "bbbb000000000002", "cccc000000000001"],
+    );
+    NodeAssert.equal(rebrand(root, "--check").code, 0);
+  });
+
+  NodeTest.it("reports a catalog key that is neither the old nor the new one", (t) => {
+    const rules = [
+      {
+        kind: "catalog",
+        dir: "apps/web/src/i18n/translations",
+        from: "T3 Code",
+        to: "H3",
+        keys: { aaaa000000000001: "bbbb000000000001" },
+      },
+    ];
+    const root = makeTree(
+      t,
+      { "apps/web/src/i18n/translations/en.json": '{\n  "cccc000000000000": "Thread"\n}\n' },
+      rules,
+    );
+
+    const applied = rebrand(root);
+
+    NodeAssert.equal(applied.code, 1);
+    NodeAssert.match(applied.stderr, /TARGET NOT FOUND in apps\/web\/src\/i18n\/translations/);
+    NodeAssert.match(applied.stderr, /aaaa000000000001/);
+  });
+
+  NodeTest.it("swaps icon files for H3's placeholders", (t) => {
+    const rules = [
+      { kind: "swap", file: "assets/prod/icon-16.png", source: "icons/h3-16.png" },
+      { kind: "swap", file: "assets/prod/app-icon.icon/icon.json", source: "icons/icon.json" },
+    ];
+    const root = makeTree(t, {}, rules);
+    write(
+      root,
+      "assets/prod/icon-16.png",
+      NodeFS.readFileSync(NodePath.join(REPO_ROOT, "fork/fixtures/t3-favicon-16x16.png")),
+    );
+    write(root, "assets/prod/app-icon.icon/icon.json", '{ "fill": "t3" }\n');
+    write(root, "fork/icons/h3-16.png", Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]));
+    write(root, "fork/icons/icon.json", '{ "fill": "h3" }\n');
+
+    const applied = rebrand(root);
+
+    NodeAssert.equal(applied.code, 0, applied.stderr);
+    NodeAssert.deepEqual(
+      NodeFS.readFileSync(NodePath.join(root, "assets/prod/icon-16.png")),
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]),
+    );
+    NodeAssert.equal(read(root, "assets/prod/app-icon.icon/icon.json"), '{ "fill": "h3" }\n');
+    NodeAssert.equal(rebrand(root, "--check").code, 0);
   });
 });

@@ -1,26 +1,347 @@
 // Rebrand (fork/docs/adr/0002-rebrand-by-script.md). `node fork/rebrand.ts [root]` applies every
 // rule (idempotent; a rule whose file or target text is gone prints TARGET NOT FOUND and exits 1).
 // `node fork/rebrand.ts --check [root]` lists unapplied rules and leftover visible T3 branding.
-// Rules and allowlists are data: Syncs and later tickets only add or edit entries.
+// Rules and allowlists are data; `--rules <file.json>` swaps in another rule list (tests).
 
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
+import { H3_GLYPH_PATH } from "./icons/generate.ts";
+
 type Rule =
-  | { kind: "replace"; file: string; from: string; to: string }
-  | { kind: "swap"; file: string; source: string };
+  // Rewrites the first `from` in `file`; applied once `file` contains `to`. Both are matched with
+  // whitespace runs as wildcards, so make them unique. A file holding `guard` (text only this edit
+  // inserts) but not `to` has an older version of the edit: reported, never inserted twice.
+  | { kind: "replace"; file: string; from: string; to: string; guard?: string }
+  // Copies `source` (relative to fork/) over `file`.
+  | { kind: "swap"; file: string; source: string }
+  // Replaces `from` with `to` on every line of each file that --check would report (so comments
+  // and allowlisted lines stay Upstream's). A file with neither is reported as TARGET NOT FOUND.
+  | { kind: "rename"; files: readonly string[]; from: string; to: string }
+  // Locale catalogs in `dir` are keyed by a hash of the English source (gt), so renaming a source
+  // string changes its key. Moves each old key to its new key in every `*.json` and replaces
+  // `from` with `to` in that entry only, so translations survive. Keys come from
+  // fork/rebrand-catalog-keys.json; regenerate it with `node fork/rebrand-catalog-keys.ts`.
+  | {
+      kind: "catalog";
+      dir: string;
+      from: string;
+      to: string;
+      keys: Readonly<Record<string, string>>;
+    };
 
 const NOTICE_BODY =
   "is my personal, unofficial fork of T3 Code. I customize it and add features I want on top of the T3 Code source. H3 is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.";
 const NOTICE_MARKDOWN = `**H3** ${NOTICE_BODY}`;
 const NOTICE_PLAIN = `H3 ${NOTICE_BODY}`;
 
-// `replace` rewrites the first `from` in `file` and counts as applied once `file` contains `to`,
-// so give both enough context to be unique. `swap` copies `source` (relative to fork/) over `file`.
-// #6 adds rules for the remaining visible strings, t3.codes links and icon swaps; #7 adds the
-// desktop data folders, app id and the matching Upstream test expectations.
+const H3_REPOSITORY_URL = "https://github.com/heinafk/h3";
+
+// #6: every remaining visible "T3 Code" in what dev:web and dev:desktop show. Files are listed
+// one by one, so a Sync that moves or drops a string is reported. Comments, tests and the lines
+// ALLOWED_LINE_TEXT names are left alone. The desktop user-data and legacy-storage modules belong
+// to #7 and are not listed here.
+const WEB_RENAMED_FILES: readonly string[] = [
+  "apps/web/index.html",
+  "apps/web/public/manifest.webmanifest",
+  "apps/web/src/cloud/linkEnvironment.ts",
+  "apps/web/src/components/ChatView.tsx",
+  "apps/web/src/components/CommandPalette.tsx",
+  "apps/web/src/components/EnvironmentContextChip.tsx",
+  "apps/web/src/components/GitHubStarPrompt.tsx",
+  "apps/web/src/components/HostedEmptyState.tsx",
+  "apps/web/src/components/RightPanelTabs.tsx",
+  "apps/web/src/components/ServerUpdateAction.tsx",
+  "apps/web/src/components/auth/ConnectAgentSurface.tsx",
+  "apps/web/src/components/chat/McpSignInCard.tsx",
+  "apps/web/src/components/chat/QueuedRunsControl.tsx",
+  "apps/web/src/components/chat/RightPanelSurfaceContent.tsx",
+  "apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx",
+  "apps/web/src/components/chat/TimelineAssistantRows.tsx",
+  "apps/web/src/components/chat/TimelineUserMessageRow.tsx",
+  "apps/web/src/components/chat/TriageDraftHero.tsx",
+  "apps/web/src/components/chat/turnDetailAnnouncement.ts",
+  "apps/web/src/components/chat/useSystemComposerBanners.tsx",
+  "apps/web/src/components/clerk/MobileClientsUserProfilePage.logic.ts",
+  "apps/web/src/components/clerk/MobileClientsUserProfilePage.tsx",
+  "apps/web/src/components/cloud/RelayClientInstallDialog.tsx",
+  "apps/web/src/components/desktop/SshPasswordPromptDialog.tsx",
+  "apps/web/src/components/desktopUpdate.logic.ts",
+  "apps/web/src/components/issue/IssuesPage.tsx",
+  "apps/web/src/components/mcp/UseInAnotherAppDialog.tsx",
+  "apps/web/src/components/onboarding/FirstRunGate.tsx",
+  "apps/web/src/components/onboarding/WelcomePage.tsx",
+  "apps/web/src/components/preview/PreviewPanel.tsx",
+  "apps/web/src/components/preview/PreviewView.tsx",
+  "apps/web/src/components/promptLinks/HostedPromptLinkLanding.tsx",
+  "apps/web/src/components/promptLinks/NewThreadLinkView.tsx",
+  "apps/web/src/components/promptLinks/linkedPrompt.ts",
+  "apps/web/src/components/pullRequest/PullRequestsPage.tsx",
+  "apps/web/src/components/settings/BrowserImportWizard.tsx",
+  "apps/web/src/components/settings/CaptureShortcutConfig.tsx",
+  "apps/web/src/components/settings/ChatGptWelcomeCoordinator.tsx",
+  "apps/web/src/components/settings/CliCommandSettingsRow.tsx",
+  "apps/web/src/components/settings/CodexSetupSection.tsx",
+  "apps/web/src/components/settings/ConnectionsSettings.tsx",
+  "apps/web/src/components/settings/DatabaseStorageNotice.tsx",
+  "apps/web/src/components/settings/IntegrationsSettings.tsx",
+  "apps/web/src/components/settings/KeybindingsSettings.tsx",
+  "apps/web/src/components/settings/LabsSettingsPanel.tsx",
+  "apps/web/src/components/settings/LinkedEnvironmentsSettings.tsx",
+  "apps/web/src/components/settings/LocalEnvironmentSetting.tsx",
+  "apps/web/src/components/settings/McpServerDialog.tsx",
+  "apps/web/src/components/settings/MultipleAccountsNote.tsx",
+  "apps/web/src/components/settings/NotificationSettings.tsx",
+  "apps/web/src/components/settings/ProviderSettingsForm.tsx",
+  "apps/web/src/components/settings/ProviderSettingsPanel.tsx",
+  "apps/web/src/components/settings/SavedEnvironmentRows.tsx",
+  "apps/web/src/components/settings/ScheduledTasksSettings.tsx",
+  "apps/web/src/components/settings/SecretsSettings.tsx",
+  "apps/web/src/components/settings/SettingsPanels.logic.ts",
+  "apps/web/src/components/settings/SettingsPanels.tsx",
+  "apps/web/src/components/settings/SnapShotSettings.tsx",
+  "apps/web/src/components/settings/SnapShotSetupDialog.tsx",
+  "apps/web/src/components/settings/ThemeImportDialog.tsx",
+  "apps/web/src/components/settings/ThemePreviewCircles.tsx",
+  "apps/web/src/components/settings/ToolsSettingsPanel.tsx",
+  "apps/web/src/components/settings/UpdateTrackSwitchDialog.tsx",
+  "apps/web/src/components/settings/providerStatus.ts",
+  "apps/web/src/components/settings/scopedSettings.ts",
+  "apps/web/src/components/settings/settingsSearch.ts",
+  "apps/web/src/components/sidebar/SidebarChrome.tsx",
+  "apps/web/src/components/sidebar/SidebarFolderDrop.tsx",
+  "apps/web/src/components/sidebar/SidebarHostPressureWarning.tsx",
+  "apps/web/src/components/sidebar/UpdateEverythingDialog.tsx",
+  "apps/web/src/components/sidebar/updateEverything.logic.ts",
+  "apps/web/src/components/sidebar/updateEverythingRun.tsx",
+  "apps/web/src/components/ui/standalone-page.tsx",
+  "apps/web/src/components/usage/UsageAccessDialog.tsx",
+  "apps/web/src/components/usage/UsageAccessReads.tsx",
+  "apps/web/src/components/workflows/WorkflowsPage.tsx",
+  "apps/web/src/connection/clientMetadata.ts",
+  "apps/web/src/connection/platform.ts",
+  "apps/web/src/desktopAppActivation.ts",
+  "apps/web/src/hooks/useOpenLocalWorkspace.ts",
+  "apps/web/src/hooks/useStartTriage.ts",
+  "apps/web/src/lib/bootError.ts",
+  "apps/web/src/shortcuts/chatRouteCommands.ts",
+  "apps/web/src/versionSkew.ts",
+  "apps/web/vite.config.ts",
+];
+const DESKTOP_RENAMED_FILES: readonly string[] = [
+  "apps/desktop/scripts/electron-launcher.mjs",
+  "apps/desktop/src/app/DesktopApp.ts",
+  "apps/desktop/src/app/DesktopAppActivation.ts",
+  "apps/desktop/src/app/DesktopAppActivationBroker.ts",
+  "apps/desktop/src/app/DesktopCliCommand.ts",
+  "apps/desktop/src/app/DesktopCliShim.ts",
+  "apps/desktop/src/app/DesktopEnvironment.ts",
+  "apps/desktop/src/app/DesktopStartupRecovery.ts",
+  "apps/desktop/src/backend/DesktopBackendPool.ts",
+  "apps/desktop/src/backend/DesktopHomeOwner.ts",
+  "apps/desktop/src/backend/DesktopLocalEnvironmentAuth.ts",
+  "apps/desktop/src/electron/WindowsForeground.ts",
+  "apps/desktop/src/permissions/MacPermissionHelper.ts",
+  "apps/desktop/src/preview/BrowserSession.ts",
+  "apps/desktop/src/snapShot/DesktopSnapShot.ts",
+  "apps/desktop/src/snapShot/GnomeCaptureSetup.ts",
+  "apps/desktop/src/snapShot/HyprlandSnapShot.ts",
+  "apps/desktop/src/snapShot/KdeSnapShot.ts",
+  "apps/desktop/src/snapShot/LinuxSnapShot.ts",
+  "apps/desktop/src/snapShot/NiriCaptureShortcut.ts",
+  "apps/desktop/src/snapShot/NiriSnapShot.ts",
+  "apps/desktop/src/snapShot/PortalCaptureShortcut.ts",
+  "apps/desktop/src/snapShot/SnapShotTransition.ts",
+  "apps/desktop/src/ssh/DesktopSshEnvironment.ts",
+  "apps/desktop/src/ssh/DesktopSshPasswordPrompts.ts",
+  "apps/desktop/src/updates/DesktopUpdatePolicy.ts",
+  "apps/desktop/src/updates/DesktopUpdates.ts",
+  "apps/desktop/src/window/DesktopApplicationMenu.ts",
+  "apps/desktop/src/wsl/DesktopWslBackend.ts",
+  "apps/desktop/src/wsl/DesktopWslEnvironment.ts",
+];
+// Shared client code whose msg() strings web and desktop render (mobile renders them too).
+const CLIENT_PACKAGE_RENAMED_FILES: readonly string[] = [
+  "packages/client-runtime/src/connection/compatibility.ts",
+  "packages/client-runtime/src/connection/diagnosis.ts",
+  "packages/client-runtime/src/connection/errors.ts",
+  "packages/client-runtime/src/connection/hostFreeze.ts",
+  "packages/client-runtime/src/connection/outdatedHostUpdate.ts",
+  "packages/client-runtime/src/contractLabels.ts",
+  "packages/client-runtime/src/relay/errorPresentation.ts",
+  "packages/client-runtime/src/state/peerPairingCode.ts",
+  "packages/client-runtime/src/state/projectRemoval.ts",
+  "packages/client-runtime/src/state/pullRequestDiffHttp.ts",
+  "packages/client-runtime/src/state/threadRequests.ts",
+  "packages/shared/src/codexAuthCallback.ts",
+  "packages/shared/src/codexAuthHandoff.ts",
+  "packages/shared/src/managedPolicyFile.ts",
+  "packages/shared/src/mobileTheme.ts",
+  "packages/shared/src/otelEnvironment.ts",
+  "packages/shared/src/promptLinks.ts",
+  "packages/shared/src/promptLinksCopy.ts",
+  "packages/shared/src/relayClient.ts",
+  "packages/shared/src/themeCss.ts",
+  "packages/shared/src/usageLimits.ts",
+];
+
+// Locale catalogs whose keys change with the renamed strings (see the catalog rule kind). The
+// mobile catalog is here only for the client-runtime and shared strings it also renders.
+const CATALOG_KEYS_FILE = NodePath.join(import.meta.dirname, "rebrand-catalog-keys.json");
+const CATALOG_RULES: readonly Rule[] = Object.entries(
+  JSON.parse(NodeFS.readFileSync(CATALOG_KEYS_FILE, "utf8")) as Record<
+    string,
+    Record<string, string>
+  >,
+).map(([dir, keys]) => ({ kind: "catalog", dir, from: "T3 Code", to: "H3", keys }));
+
+// Placeholder icons from fork/icons/generate.ts over every Upstream icon dev:web and dev:desktop
+// can show, for all three channels (dev, nightly, prod), plus the dev copies in apps/web/public.
+function iconSwaps(dir: string, app: string, web: string, extraLayers: readonly string[]): Rule[] {
+  const swap = (file: string, source: string): Rule => ({
+    kind: "swap",
+    file: `${dir}/${file}`,
+    source: `icons/${source}`,
+  });
+  return [
+    swap(`${app}-ios-1024.png`, "h3-1024.png"),
+    swap(`${app}-universal-1024.png`, "h3-1024.png"),
+    swap(`${app}-macos-1024.png`, "h3-macos-1024.png"),
+    swap(`${web}-web-apple-touch-180.png`, "h3-180.png"),
+    swap(`${web}-web-favicon-16x16.png`, "h3-16.png"),
+    swap(`${web}-web-favicon-32x32.png`, "h3-32.png"),
+    swap(`${web}-web-icon-192x192.png`, "h3-192.png"),
+    swap(`${web}-web-icon-512x512.png`, "h3-512.png"),
+    swap(`${web}-web-favicon.ico`, "h3.ico"),
+    swap(`${web}-windows.ico`, "h3.ico"),
+    swap("app-icon.icon/icon.json", "icon.json"),
+    swap("app-icon.icon/Assets/text.svg", "text.svg"),
+    ...extraLayers.map((layer) => swap(`app-icon.icon/Assets/${layer}`, "empty-layer.svg")),
+  ];
+}
+const ICON_RULES: readonly Rule[] = [
+  ...iconSwaps("assets/dev", "blueprint", "blueprint", ["annotations.svg", "background.svg"]),
+  ...iconSwaps("assets/nightly", "nightly", "nightly", [
+    "background.svg",
+    "cloud-lower-left.svg",
+    "cloud-upper-right.svg",
+  ]),
+  ...iconSwaps("assets/prod", "black", "t3-black", []),
+  { kind: "swap", file: "assets/prod/logo.svg", source: "icons/logo.svg" },
+  { kind: "swap", file: "apps/web/public/favicon.ico", source: "icons/h3.ico" },
+  { kind: "swap", file: "apps/web/public/favicon-16x16.png", source: "icons/h3-16.png" },
+  { kind: "swap", file: "apps/web/public/favicon-32x32.png", source: "icons/h3-32.png" },
+  { kind: "swap", file: "apps/web/public/apple-touch-icon.png", source: "icons/h3-180.png" },
+  { kind: "swap", file: "apps/web/public/icon-192x192.png", source: "icons/h3-192.png" },
+  { kind: "swap", file: "apps/web/public/icon-512x512.png", source: "icons/h3-512.png" },
+];
+
+// Upstream tests that assert a renamed string, so the Upstream suite stays green.
+const expectation = (file: string, from: string): Rule => ({
+  kind: "replace",
+  file,
+  from,
+  to: from.replaceAll("T3 Code", "H3"),
+});
+const TEST_EXPECTATION_RULES: readonly Rule[] = [
+  expectation(
+    "packages/shared/src/managedPolicyFile.test.ts",
+    '"cannot load its registry reader; reinstall T3 Code"',
+  ),
+  expectation(
+    "packages/shared/src/managedPolicyFile.test.ts",
+    '[policyKey([organization, text("MaxMode", "auto")]), "not a T3 Code policy value"]',
+  ),
+  expectation(
+    "packages/shared/src/managedPolicyFile.test.ts",
+    '"Other is not a T3 Code policy key"',
+  ),
+  expectation(
+    "packages/shared/src/managedPolicyFile.test.ts",
+    '"Clients\\\\Nested is not a T3 Code policy key"',
+  ),
+  expectation(
+    "packages/shared/src/managedPolicyFile.test.ts",
+    '"set the Organization policy whenever another T3 Code policy is set"',
+  ),
+  expectation(
+    "packages/client-runtime/src/connection/diagnosis.test.ts",
+    '"Tunnel works, but T3 Code on Mac mini did not answer"',
+  ),
+  expectation(
+    "packages/client-runtime/src/connection/resolver.test.ts",
+    '"Update T3 Code on Compatible environment"',
+  ),
+  expectation(
+    "packages/client-runtime/src/rpc/session.test.ts",
+    '"This address now runs a different T3 Code install (environment-2, not environment-1).',
+  ),
+  expectation(
+    "apps/desktop/src/app/DesktopAppIdentity.test.ts",
+    "assert.equal(runtimeName, `T3 Code ${stage}`);",
+  ),
+  expectation(
+    "apps/desktop/src/app/DesktopAppIdentity.test.ts",
+    "applicationName, `T3 Code (${stage})`);",
+  ),
+  expectation("apps/desktop/src/app/DesktopPreReadyPlatform.test.ts", '"Name=T3 Code (Beta)"'),
+  expectation(
+    "apps/desktop/src/preview/BrowserSession.test.ts",
+    '"macOS blocked T3 Code from using your microphone"',
+  ),
+  expectation(
+    "apps/desktop/src/snapShot/DesktopSnapShot.test.ts",
+    'revoked.message,\n        "Allow Screen Recording in System Settings, then restart T3 Code."',
+  ),
+  expectation(
+    "apps/desktop/src/snapShot/DesktopSnapShot.test.ts",
+    'blocked.message,\n        "Allow Screen Recording in System Settings, then restart T3 Code."',
+  ),
+  expectation("apps/desktop/src/wsl/DesktopWslBackend.test.ts", '"Another T3 Code server"'),
+  expectation(
+    "apps/web/src/versionSkew.test.ts",
+    '"Version mismatch. Try syncing the client and server to the same T3 Code version."',
+  ),
+  expectation(
+    "apps/web/src/components/settings/ProjectSettingsPanel.logic.test.ts",
+    "Those threads and any archived threads are deleted from T3 Code.",
+  ),
+  {
+    kind: "rename",
+    from: "T3 Code",
+    to: "H3",
+    files: [
+      "apps/web/src/components/chat/turnDetailAnnouncement.test.ts",
+      "apps/web/src/components/chat/ThreadActivityAnnouncer.browser.test.tsx",
+    ],
+  },
+  expectation(
+    "apps/web/src/components/chat/McpAppFrame.browser.test.tsx",
+    '"The Demo app needs a newer T3 Code server on this environment. Update the server to use it."',
+  ),
+  expectation(
+    "apps/web/src/components/settings/scopedSettings.test.ts",
+    '"This environment does not support this setting. Update T3 Code on it."',
+  ),
+  expectation(
+    "apps/web/src/components/sidebar/updateEverything.logic.test.ts",
+    '["wsl-backend", "update T3 Code on that machine"]',
+  ),
+  expectation(
+    "apps/web/src/components/sidebar/updateEverything.logic.test.ts",
+    '["behind-desktop", "update T3 Code on that machine"]',
+  ),
+  expectation(
+    "apps/web/src/components/sidebar/updateEverything.logic.test.ts",
+    '"Example Corp manages T3 Code updates. Only stable releases can be installed."',
+  ),
+];
+
+// Rule groups by ticket, so parallel edits merge cleanly. #7 adds the desktop data folders, app id
+// and the matching Upstream test expectations.
 const RULES: readonly Rule[] = [
+  // #11: the app name switch and the unofficial-fork notice.
   {
     kind: "replace",
     file: "apps/web/src/branding.ts",
@@ -31,13 +352,15 @@ const RULES: readonly Rule[] = [
     kind: "replace",
     file: "README.md",
     from: '<p align="center">',
-    to: `${NOTICE_MARKDOWN}\n\n<p align="center">`,
+    to: `<!-- H3 unofficial-fork notice (fork/rebrand.ts) -->\n\n${NOTICE_MARKDOWN}\n\n<p align="center">`,
+    guard: "<!-- H3 unofficial-fork notice (fork/rebrand.ts) -->",
   },
   {
     kind: "replace",
     file: "apps/web/src/components/settings/SettingsPanels.tsx",
     from: "        <MobileAppSettingsRow />\n",
     to: [
+      "        {/* H3 unofficial-fork notice (fork/rebrand.ts) */}",
       "        <SettingsRow",
       '          title="H3"',
       "          // oxlint-disable-next-line t3code/no-untranslated-copy -- the unofficial-fork notice is fixed legal English",
@@ -46,7 +369,61 @@ const RULES: readonly Rule[] = [
       "        <MobileAppSettingsRow />",
       "",
     ].join("\n"),
+    guard: "{/* H3 unofficial-fork notice (fork/rebrand.ts) */}",
   },
+
+  // #6: the rest of the visible branding (web UI, desktop shell, client strings, locale catalogs,
+  // links to t3.codes, the wordmark and the icons).
+  { kind: "rename", from: "T3 Code", to: "H3", files: WEB_RENAMED_FILES },
+  { kind: "rename", from: "T3 Code", to: "H3", files: DESKTOP_RENAMED_FILES },
+  { kind: "rename", from: "T3 Code", to: "H3", files: CLIENT_PACKAGE_RENAMED_FILES },
+  ...CATALOG_RULES,
+  {
+    kind: "replace",
+    file: "apps/desktop/package.json",
+    from: '"productName": "T3 Code (Beta)"',
+    to: '"productName": "H3"',
+  },
+  // t3.codes download and mobile pages: H3 has neither, so they point at H3's repository.
+  {
+    kind: "replace",
+    file: "apps/web/src/branding.ts",
+    from: 'export const DESKTOP_DOWNLOAD_URL = "https://t3.codes/download";',
+    to: `export const DESKTOP_DOWNLOAD_URL = "${H3_REPOSITORY_URL}";`,
+  },
+  {
+    kind: "replace",
+    file: "apps/web/src/branding.ts",
+    from: 'export const MOBILE_APP_URL = "https://t3.codes/mobile";',
+    to: `export const MOBILE_APP_URL = "${H3_REPOSITORY_URL}";`,
+  },
+  {
+    kind: "replace",
+    file: "apps/web/src/lib/bootError.ts",
+    from: 'const DOWNLOAD_URL = "https://t3.codes/download";',
+    to: `const DOWNLOAD_URL = "${H3_REPOSITORY_URL}";`,
+  },
+  // The "T3" wordmark (sidebar, standalone pages, timeline) becomes "H3".
+  {
+    kind: "replace",
+    file: "apps/web/src/components/T3Wordmark.tsx",
+    from: '<svg {...props} viewBox="18 36 92 56" xmlns="http://www.w3.org/2000/svg">',
+    to: '<svg {...props} viewBox="18 36 92 56" xmlns="http://www.w3.org/2000/svg">',
+  },
+  {
+    kind: "replace",
+    file: "apps/web/src/components/T3Wordmark.tsx",
+    from: 'd="M18 36h12v22h18V36h12v56H48V70H30v22H18zM68 36h42v56H68V80h30V70H74V58h24V48H68z"',
+    to: `d="${H3_GLYPH_PATH}"`,
+  },
+  {
+    kind: "replace",
+    file: "apps/web/src/components/sidebar/SidebarChrome.tsx",
+    from: '<T3Wordmark aria-label="T3"',
+    to: '<T3Wordmark aria-label="H3"',
+  },
+  ...ICON_RULES,
+  ...TEST_EXPECTATION_RULES,
 ];
 
 // Visible branding the check looks for, line by line, in text files.
@@ -137,8 +514,9 @@ const SKIPPED_DIRS: readonly string[] = [
   "__screenshots__",
 ];
 
-// Paths the check never reports. A trailing "/" means a folder. #6 adds what the spec leaves
-// alone (mobile, marketing site, relay infra) once each is decided.
+// Paths the check never reports. A trailing "/" means a folder. Rebrand covers what dev:web and
+// dev:desktop show (apps/web, apps/desktop, and the client-runtime and shared packages they
+// render text from); everything below is either not shown by H3's dev builds or out of scope.
 const ALLOWED_PATHS: readonly string[] = [
   ".repos/", // Upstream's vendored reference repos
   "fork/", // H3's own docs and tooling, which name T3 Code on purpose
@@ -147,11 +525,88 @@ const ALLOWED_PATHS: readonly string[] = [
   "third-party-licenses/",
   "third-party-licenses.config.json",
   "scripts/licenses/",
+  // Out of scope per the spec: mobile apps, marketing site, relay infra.
+  "apps/mobile/",
+  "apps/mobile-nitro/",
+  "apps/marketing/",
+  "apps/docs/", // the docs site, deployed with the marketing site
+  "infra/",
+  // Upstream owns /docs (spec), and its repo meta files describe Upstream's project.
+  "docs/",
+  "README.md", // the notice is on top; the rest stays Upstream's to keep Syncs small
+  "AGENTS.md",
+  "CLAUDE.md",
+  "CONTRIBUTING.md",
+  "SECURITY.md",
+  ".github/SECURITY.md",
+  ".github/triage/",
+  ".github/scripts/", // Upstream release/mobile automation; only workflows run it (#8)
+  ".agents/",
+  ".cursor/",
+  ".devcontainer/",
+  ".env.example",
+  "skills/",
+  "evals/",
+  "t3.json", // T3's own project file for this repo (schema URL, icon path)
+  // Build, release and packaging tooling: dev builds never run or show it (no release builds).
+  "scripts/",
+  "packaging/",
+  "patches/",
+  "apps/desktop/resources/", // DMG, NSIS and Linux packaging resources
+  "apps/desktop/gnome-extension/", // packaged GNOME extension; its uuid is a functional id
+  "apps/web/vercel.ts", // hosted deployment routing for T3's app.t3.codes, not a dev surface
+  // The server and `t3` CLI. The spec's Rebrand surfaces are the web UI and the desktop shell;
+  // server text is CLI help, logs, agent-facing prompts and tool descriptions, and errors the UI
+  // shows verbatim. Renaming it is a separate follow-up, so Syncs stay small for now.
+  "apps/server/",
+  "packages/contracts/",
+  "packages/effect-codex-app-server/",
+  "packages/provider-acp/",
+  "packages/provider-acp-registry/",
+  "packages/provider-core/",
+  "packages/provider-cursor/",
+  "packages/provider-fx/",
+  "packages/provider-kiro/",
+  "packages/provider-muse/",
+  "packages/provider-opencode/",
+  "packages/provider-pi/",
+  "packages/provider-testing/",
+  "packages/source-control-forgejo/",
+  "packages/source-control-gitcafe/",
+  "packages/source-control-github/",
+  "packages/source-control-tanstack-source/",
+  "packages/ssh/",
+  "packages/tailscale/",
+  "native/", // Linux capture helpers and the secret-store shim, not built by dev:desktop on macOS
+  "oxlint-plugin-t3code/", // lint rules (an allowlist of proper nouns, test fixtures)
 ];
-// Licence files anywhere, e.g. LICENSE.opencode, LICENCE.md.
+// Paths matching these are allowed too: licences anywhere (LICENSE.opencode, LICENCE.md), and
+// tests, which no user sees. Rebrand still updates tests whose expected text it renames.
 const ALLOWED_FILE_NAME = /^LICEN[CS]E/u;
-// Lines that contain one of these are allowed: the notice itself.
-const ALLOWED_LINE_TEXT: readonly string[] = [NOTICE_BODY];
+const ALLOWED_FILE_PATTERNS: readonly RegExp[] = [
+  /\.(?:test|browser\.test|spec)\.[cm]?[jt]sx?$/u,
+  /(?:^|\/)(?:test|tests|__tests__|testkit|__fixtures__|fixtures)\//u,
+  /\.fixture\.[jt]sx?$/u,
+];
+// Lines that contain one of these are allowed.
+const ALLOWED_LINE_TEXT: readonly string[] = [
+  NOTICE_BODY, // the notice itself
+  // Markers the desktop app writes into files it owns and later looks for (CLI shim, Linux URL
+  // handler, shell rc line); renaming them would orphan files an install already wrote.
+  "Written by T3 Code:",
+  "# Added by T3 Code",
+  // Hosts the code talks to, never shown as links: T3's hosted app (sign-in return, pairing,
+  // thread links) and its auth host.
+  "app.t3.codes",
+  "clerk.t3.codes",
+  // The remote-server install commands. They install the `t3` CLI (an internal name the spec
+  // keeps), which is the server H3 connects to; H3 publishes no installer of its own.
+  "https://t3.codes/install.sh",
+  "https://t3.codes/install.ps1",
+  // T3 Tools' privacy policy still governs the product usage data and relay traffic that
+  // Upstream code sends to T3 Tools' services, so About > Legal keeps linking it.
+  "https://t3.codes/privacy-policy",
+];
 // Code comments stay Upstream's; in these files, comment lines are not reported.
 const CODE_EXTENSIONS: readonly string[] = [
   ".ts",
@@ -174,54 +629,185 @@ interface Problem {
   readonly message: string;
 }
 
-function applyRules(root: string): { changed: string[]; missing: Problem[] } {
-  const changed: string[] = [];
-  const missing: Problem[] = [];
-  for (const rule of RULES) {
+interface RuleSet {
+  readonly rules: readonly Rule[];
+  // Folder that swap sources are relative to.
+  readonly sourceDir: string;
+}
+
+function isAllowedPath(file: string): boolean {
+  if (ALLOWED_FILE_NAME.test(NodePath.posix.basename(file))) return true;
+  if (ALLOWED_FILE_PATTERNS.some((pattern) => pattern.test(file))) return true;
+  return ALLOWED_PATHS.some((allowed) =>
+    allowed.endsWith("/") ? file.startsWith(allowed) : file === allowed,
+  );
+}
+
+// Whether --check reports `line` of `file` for `pattern`. Rename rules rewrite exactly these lines.
+function isBrandingLine(file: string, line: string, pattern: string): boolean {
+  if (!line.includes(pattern)) return false;
+  if (ALLOWED_LINE_TEXT.some((allowed) => line.includes(allowed))) return false;
+  const isCode = CODE_EXTENSIONS.includes(NodePath.extname(file).toLowerCase());
+  return !(isCode && COMMENT_LINE.test(line));
+}
+
+function hasBranding(file: string, content: string, pattern: string): boolean {
+  return content.split("\n").some((line) => isBrandingLine(file, line, pattern));
+}
+
+// Finds `text` in `content` the way a formatter can't break: surrounding whitespace is ignored and
+// any whitespace run inside matches any other, so a re-wrapped edit still counts as applied.
+function findLoosely(content: string, text: string): { start: number; end: number } | undefined {
+  const pattern = text
+    .trim()
+    .split(/\s+/u)
+    .map((word) => word.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&"))
+    .join("\\s+");
+  const match = new RegExp(pattern, "u").exec(content);
+  return match === null ? undefined : { start: match.index, end: match.index + match[0].length };
+}
+
+function readText(root: string, file: string): string | undefined {
+  const path = NodePath.join(root, file);
+  return NodeFS.existsSync(path) ? NodeFS.readFileSync(path, "utf8") : undefined;
+}
+
+function catalogFiles(root: string, dir: string): string[] {
+  const path = NodePath.join(root, dir);
+  if (!NodeFS.existsSync(path)) return [];
+  return NodeFS.readdirSync(path)
+    .filter((name) => name.endsWith(".json"))
+    .sort()
+    .map((name) => `${dir}/${name}`);
+}
+
+// Moves one catalog entry from `oldKey` to `newKey` and renames inside its value. The entry runs
+// from its key to the next top-level key (two-space indent) or the closing brace, so the file
+// keeps its formatting.
+function rekeyEntry(content: string, oldKey: string, newKey: string, from: string, to: string) {
+  const start = content.indexOf(`\n  "${oldKey}":`);
+  if (start === -1) return content;
+  let end = content.indexOf('\n  "', start + 1);
+  if (end === -1) end = content.lastIndexOf("\n}");
+  const entry = content
+    .slice(start, end)
+    .replace(`"${oldKey}"`, `"${newKey}"`)
+    .replaceAll(from, to);
+  return content.slice(0, start) + entry + content.slice(end);
+}
+
+// What applying `rule` would do: the files it would write, and why it can't apply, if it can't.
+function planRule(
+  root: string,
+  rule: Rule,
+  sourceDir: string,
+): { writes: Map<string, string | Buffer>; problems: Problem[] } {
+  const writes = new Map<string, string | Buffer>();
+  const problems: Problem[] = [];
+  if (rule.kind === "swap") {
     const path = NodePath.join(root, rule.file);
     if (!NodeFS.existsSync(path)) {
-      missing.push({ file: rule.file, message: "file is missing" });
-      continue;
+      problems.push({ file: rule.file, message: "file is missing" });
+      return { writes, problems };
     }
-    if (rule.kind === "swap") {
-      const source = NodeFS.readFileSync(NodePath.join(import.meta.dirname, rule.source));
-      if (!NodeFS.readFileSync(path).equals(source)) {
-        NodeFS.writeFileSync(path, source);
-        changed.push(rule.file);
+    const source = NodeFS.readFileSync(NodePath.join(sourceDir, rule.source));
+    if (!NodeFS.readFileSync(path).equals(source)) writes.set(rule.file, source);
+    return { writes, problems };
+  }
+  if (rule.kind === "replace") {
+    const content = readText(root, rule.file);
+    const target = content === undefined ? undefined : findLoosely(content, rule.from);
+    if (content === undefined) {
+      problems.push({ file: rule.file, message: "file is missing" });
+    } else if (findLoosely(content, rule.to) !== undefined) {
+      // applied
+    } else if (rule.guard !== undefined && findLoosely(content, rule.guard) !== undefined) {
+      problems.push({
+        file: rule.file,
+        message: `an older version of this edit is in the file (it holds ${JSON.stringify(rule.guard)}); remove it, then re-run`,
+      });
+    } else if (target === undefined) {
+      problems.push({ file: rule.file, message: `target not found: ${JSON.stringify(rule.from)}` });
+    } else {
+      writes.set(
+        rule.file,
+        content.slice(0, target.start) + rule.to.trim() + content.slice(target.end),
+      );
+    }
+    return { writes, problems };
+  }
+  if (rule.kind === "rename") {
+    for (const file of rule.files) {
+      const content = readText(root, file);
+      if (content === undefined) {
+        problems.push({ file, message: "file is missing" });
+        continue;
       }
-      continue;
+      if (!hasBranding(file, content, rule.from)) {
+        if (!content.includes(rule.to)) {
+          problems.push({ file, message: `target not found: ${JSON.stringify(rule.from)}` });
+        }
+        continue;
+      }
+      const renamed = content
+        .split("\n")
+        .map((line) =>
+          isBrandingLine(file, line, rule.from) ? line.replaceAll(rule.from, rule.to) : line,
+        )
+        .join("\n");
+      writes.set(file, renamed);
     }
-    const content = NodeFS.readFileSync(path, "utf8");
-    if (content.includes(rule.to)) continue;
-    if (!content.includes(rule.from)) {
-      missing.push({ file: rule.file, message: `target not found: ${JSON.stringify(rule.from)}` });
-      continue;
+    return { writes, problems };
+  }
+  const files = catalogFiles(root, rule.dir);
+  const english = readText(root, `${rule.dir}/en.json`);
+  if (english === undefined) {
+    problems.push({ file: rule.dir, message: "catalog en.json is missing" });
+    return { writes, problems };
+  }
+  const gone = Object.entries(rule.keys).filter(
+    ([oldKey, newKey]) => !english.includes(`"${oldKey}":`) && !english.includes(`"${newKey}":`),
+  );
+  if (gone.length > 0) {
+    problems.push({
+      file: rule.dir,
+      message: `target not found: catalog keys ${gone.map(([oldKey]) => oldKey).join(", ")} (regenerate with node fork/rebrand-catalog-keys.ts)`,
+    });
+  }
+  for (const file of files) {
+    const content = readText(root, file) ?? "";
+    let next = content;
+    for (const [oldKey, newKey] of Object.entries(rule.keys)) {
+      next = rekeyEntry(next, oldKey, newKey, rule.from, rule.to);
     }
-    NodeFS.writeFileSync(
-      path,
-      content.replace(rule.from, () => rule.to),
-    );
-    changed.push(rule.file);
+    if (next !== content) writes.set(file, next);
+  }
+  return { writes, problems };
+}
+
+function applyRules(root: string, ruleSet: RuleSet): { changed: string[]; missing: Problem[] } {
+  const changed: string[] = [];
+  const missing: Problem[] = [];
+  for (const rule of ruleSet.rules) {
+    const { writes, problems } = planRule(root, rule, ruleSet.sourceDir);
+    for (const [file, content] of writes) {
+      NodeFS.writeFileSync(NodePath.join(root, file), content);
+      changed.push(file);
+    }
+    missing.push(...problems);
   }
   return { changed, missing };
 }
 
-function unappliedRules(root: string): Problem[] {
+function unappliedRules(root: string, ruleSet: RuleSet): Problem[] {
   const problems: Problem[] = [];
-  for (const rule of RULES) {
-    const path = NodePath.join(root, rule.file);
-    if (!NodeFS.existsSync(path)) {
-      problems.push({ file: rule.file, message: "rule not applied: file is missing" });
-      continue;
+  for (const rule of ruleSet.rules) {
+    const plan = planRule(root, rule, ruleSet.sourceDir);
+    for (const problem of plan.problems) {
+      problems.push({ file: problem.file, message: `rule not applied: ${problem.message}` });
     }
-    const applied =
-      rule.kind === "swap"
-        ? NodeFS.readFileSync(path).equals(
-            NodeFS.readFileSync(NodePath.join(import.meta.dirname, rule.source)),
-          )
-        : NodeFS.readFileSync(path, "utf8").includes(rule.to);
-    if (!applied) {
-      problems.push({ file: rule.file, message: "rule not applied, run node fork/rebrand.ts" });
+    for (const file of plan.writes.keys()) {
+      problems.push({ file, message: "rule not applied, run node fork/rebrand.ts" });
     }
   }
   return problems;
@@ -236,13 +822,6 @@ function* walk(root: string, dir = ""): Generator<string> {
       yield path;
     }
   }
-}
-
-function isAllowedPath(file: string): boolean {
-  if (ALLOWED_FILE_NAME.test(NodePath.posix.basename(file))) return true;
-  return ALLOWED_PATHS.some((allowed) =>
-    allowed.endsWith("/") ? file.startsWith(allowed) : file === allowed,
-  );
 }
 
 function scanBranding(root: string): Problem[] {
@@ -260,30 +839,43 @@ function scanBranding(root: string): Problem[] {
       }
     }
     if (bytes.subarray(0, 8000).includes(0)) continue;
-    const isCode = CODE_EXTENSIONS.includes(extension);
     const lines = bytes.toString("utf8").split("\n");
     for (const [index, line] of lines.entries()) {
-      const pattern = BRANDING_PATTERNS.find((candidate) => line.includes(candidate));
+      const pattern = BRANDING_PATTERNS.find((candidate) => isBrandingLine(file, line, candidate));
       if (pattern === undefined) continue;
-      if (ALLOWED_LINE_TEXT.some((allowed) => line.includes(allowed))) continue;
-      if (isCode && COMMENT_LINE.test(line)) continue;
       problems.push({ file: `${file}:${index + 1}`, message: `${pattern}: ${line.trim()}` });
     }
   }
   return problems;
 }
 
+function loadRuleSet(rulesFile: string | undefined): RuleSet {
+  if (rulesFile === undefined) return { rules: RULES, sourceDir: import.meta.dirname };
+  const path = NodePath.resolve(rulesFile);
+  const rules = JSON.parse(NodeFS.readFileSync(path, "utf8")) as Rule[];
+  return { rules, sourceDir: NodePath.dirname(path) };
+}
+
 function main(args: readonly string[]): number {
   const check = args.includes("--check");
-  const positional = args.filter((arg) => arg !== "--check");
-  if (positional.length > 1 || positional.some((arg) => arg.startsWith("-"))) {
-    console.error("usage: node fork/rebrand.ts [--check] [root]");
+  const rulesIndex = args.indexOf("--rules");
+  const rulesFile = rulesIndex === -1 ? undefined : args[rulesIndex + 1];
+  const positional = args.filter(
+    (arg, index) => arg !== "--check" && index !== rulesIndex && index !== rulesIndex + 1,
+  );
+  if (
+    (rulesIndex !== -1 && rulesFile === undefined) ||
+    positional.length > 1 ||
+    positional.some((arg) => arg.startsWith("-"))
+  ) {
+    console.error("usage: node fork/rebrand.ts [--check] [--rules <file.json>] [root]");
     return 2;
   }
   const root = NodePath.resolve(positional[0] ?? NodePath.join(import.meta.dirname, ".."));
+  const ruleSet = loadRuleSet(rulesFile);
 
   if (check) {
-    const problems = [...unappliedRules(root), ...scanBranding(root)];
+    const problems = [...unappliedRules(root, ruleSet), ...scanBranding(root)];
     for (const problem of problems) console.log(`${problem.file}: ${problem.message}`);
     if (problems.length > 0) {
       console.error(`rebrand --check: ${problems.length} problem(s) with visible T3 branding`);
@@ -293,7 +885,7 @@ function main(args: readonly string[]): number {
     return 0;
   }
 
-  const { changed, missing } = applyRules(root);
+  const { changed, missing } = applyRules(root, ruleSet);
   for (const file of changed) console.log(`rebranded ${file}`);
   for (const problem of missing) {
     console.error(`rebrand: TARGET NOT FOUND in ${problem.file}: ${problem.message}`);
@@ -304,7 +896,9 @@ function main(args: readonly string[]): number {
     );
     return 1;
   }
-  console.log(`rebrand: ${changed.length} file(s) changed, ${RULES.length} rule(s) applied`);
+  console.log(
+    `rebrand: ${changed.length} file(s) changed, ${ruleSet.rules.length} rule(s) applied`,
+  );
   return 0;
 }
 

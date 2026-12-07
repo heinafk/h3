@@ -2530,6 +2530,7 @@ export function AboutSettingsPanel() {
             />
           </>
         )}
+        {/* H3 unofficial-fork notice (fork/rebrand.ts) */}
         <SettingsRow
           title="H3"
           // oxlint-disable-next-line t3code/no-untranslated-copy -- the unofficial-fork notice is fixed legal English
@@ -2554,7 +2555,7 @@ export function AboutSettingsPanel() {
           {...setting("privacy-policy")}
           description={
             telemetryOff === undefined
-              ? gt`How we handle your data, including the pseudonymous product usage data T3 Code collects.`
+              ? gt`How we handle your data, including the pseudonymous product usage data H3 collects.`
               : gt`How we handle your data. ${{ telemetryOff }}`
           }
           control={
@@ -2569,7 +2570,7 @@ export function AboutSettingsPanel() {
         />
         <SettingsRow
           {...setting("open-source-licenses")}
-          description={gt`Notices for dependencies, assets, and optional tools used by T3 Code.`}
+          description={gt`Notices for dependencies, assets, and optional tools used by H3.`}
           control={
             <Button
               render={<Link to="/settings/open-source-licenses" />}

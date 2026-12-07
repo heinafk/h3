@@ -1,3 +1,5 @@
+<!-- H3 unofficial-fork notice (fork/rebrand.ts) -->
+
 **H3** is my personal, unofficial fork of T3 Code. I customize it and add features I want on top of the T3 Code source. H3 is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.
 
 <p align="center">

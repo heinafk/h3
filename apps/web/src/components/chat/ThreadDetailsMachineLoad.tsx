@@ -104,9 +104,7 @@ export function ThreadDetailsMachineLoad({
             muted
             value={gt`${{ free: formatBytes(diskFree) }} free`}
             tooltip={
-              <span className="text-foreground">
-                {gt`Where T3 Code keeps its data and worktrees`}
-              </span>
+              <span className="text-foreground">{gt`Where H3 keeps its data and worktrees`}</span>
             }
           />
         ) : null}
