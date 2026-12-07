@@ -1,10 +1,9 @@
-// Sync (fork/docs/adr/0001-sync-by-merging-stable-release-tags.md). `node fork/sync.ts vX.Y.Z`
-// brings one Upstream Release into H3 on the Sync Branch `sync/vX.Y.Z`: it fetches the tag from
-// the `upstream` remote, merges it, runs Rebrand, drops Upstream's workflows, installs and runs
-// the checks. It stops on the Sync Branch at the first failure. It never checks out, commits to or
-// pushes `main`, and never pushes anything. fork/SYNC.md is the same procedure as a checklist.
+// `node fork/sync.ts vX.Y.Z` brings one Release into H3 on `sync/vX.Y.Z` (steps: fork/SYNC.md).
+// It stops on the Sync Branch at the first failure, never touches `main` and never pushes.
+// `node fork/sync.ts --drop-workflows` runs only the workflows step, for a Sync finished by hand.
 
 import * as NodeChildProcess from "node:child_process";
+import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 export interface Command {
@@ -31,9 +30,10 @@ export interface Runner {
 export const RELEASE_TAG = /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u;
 const WORKFLOWS_DIR = ".github/workflows";
 const KEPT_WORKFLOW = ".github/workflows/fork-check.yml";
+// Upstream files that read the workflows H3 deletes; dropped together with them.
+const WORKFLOW_COUPLED = "fork/workflow-coupled.json";
 const SMOKE_KILL_GRACE_MS = 10_000;
-// eslint-style ANSI escape matcher; dev servers colour their output.
-// oxlint-disable-next-line no-control-regex -- matching terminal escape codes is the point
+// Dev servers colour their output; readiness is matched with the colour codes removed.
 const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]/gu;
 
 export interface SyncOptions {
@@ -77,7 +77,9 @@ export async function sync(options: SyncOptions): Promise<number> {
   if ((await query("preflight", "remote", "get-url", "upstream")).code !== 0) {
     refusals.push("there is no `upstream` remote (git remote add upstream <Upstream URL>)");
   }
-  if ((await query("preflight", "rev-parse", "--verify", "--quiet", "refs/heads/main")).code !== 0) {
+  if (
+    (await query("preflight", "rev-parse", "--verify", "--quiet", "refs/heads/main")).code !== 0
+  ) {
     refusals.push("there is no local `main` branch");
   }
   if (
@@ -90,7 +92,9 @@ export async function sync(options: SyncOptions): Promise<number> {
   if (status.code !== 0) {
     refusals.push(`${root} is not a git work tree`);
   } else if (status.stdout.trim() !== "") {
-    refusals.push("the working tree has uncommitted or untracked changes; commit or clean them first");
+    refusals.push(
+      "the working tree has uncommitted or untracked changes; commit or clean them first",
+    );
   }
   if (refusals.length > 0) {
     for (const refusal of refusals) log(`sync: refused: ${refusal}`);
@@ -102,7 +106,14 @@ export async function sync(options: SyncOptions): Promise<number> {
     {
       name: "fetch",
       run: async () => {
-        await exec("fetch", "git", "fetch", "--no-tags", "upstream", `refs/tags/${tag}:refs/tags/${tag}`);
+        await exec(
+          "fetch",
+          "git",
+          "fetch",
+          "--no-tags",
+          "upstream",
+          `refs/tags/${tag}:refs/tags/${tag}`,
+        );
       },
     },
     {
@@ -125,20 +136,22 @@ export async function sync(options: SyncOptions): Promise<number> {
           `refs/tags/${tag}`,
         );
         if (merged.code === 0) return;
-        // Upstream changing a workflow H3 deleted is a modify/delete conflict on every Sync;
-        // resolve those by deleting. Any other conflict is left for a human.
+        // Upstream changing a file H3 deletes (a workflow, or a workflow-coupled file) is a
+        // modify/delete conflict; resolve those by deleting. Any other conflict is left for a human.
         const unmerged = (await exec("merge", "git", "diff", "--name-only", "--diff-filter=U"))
           .split("\n")
           .filter((file) => file !== "");
-        if (unmerged.length === 0 || !unmerged.every(isDroppedWorkflow)) {
-          throw new StepFailed(
-            "merge",
-            unmerged.length === 0
-              ? `git merge exited with ${merged.code}`
-              : `conflicts to resolve by hand: ${unmerged.join(", ")}`,
-          );
+        const deletable = new Set(readWorkflowCoupled(root).delete.map(({ file }) => file));
+        const isDeleted = (file: string) => isDroppedWorkflow(file) || deletable.has(file);
+        if (unmerged.length === 0) {
+          throw new StepFailed("merge", `git merge exited with ${merged.code}`);
         }
-        await exec("merge", "git", "rm", "--quiet", "--", ...unmerged);
+        const deleted = unmerged.filter(isDeleted);
+        if (deleted.length > 0) await exec("merge", "git", "rm", "--quiet", "--", ...deleted);
+        const left = unmerged.filter((file) => !isDeleted(file));
+        if (left.length > 0) {
+          throw new StepFailed("merge", `conflicts to resolve by hand: ${left.join(", ")}`);
+        }
         await exec("merge", "git", "commit", "--no-edit", "--no-verify", "--quiet");
       },
     },
@@ -151,10 +164,11 @@ export async function sync(options: SyncOptions): Promise<number> {
     {
       name: "workflows",
       run: async () => {
-        const dropped = (await exec("workflows", "git", "ls-files", "--", WORKFLOWS_DIR))
-          .split("\n")
-          .filter(isDroppedWorkflow);
-        if (dropped.length > 0) await exec("workflows", "git", "rm", "--quiet", "--", ...dropped);
+        const tracked = await exec("workflows", "git", "ls-files", "--", WORKFLOWS_DIR);
+        const problems = dropWorkflows(root, tracked.split("\n"), log);
+        if (problems.length > 0) {
+          throw new StepFailed("workflows", `fix ${WORKFLOW_COUPLED}: ${problems.join("; ")}`);
+        }
       },
     },
     {
@@ -179,9 +193,19 @@ export async function sync(options: SyncOptions): Promise<number> {
     {
       name: "electron",
       run: async () =>
-        void (await exec("electron", "pnpm", "--filter", "@t3tools/desktop", "run", "ensure:electron")),
+        void (await exec(
+          "electron",
+          "pnpm",
+          "--filter",
+          "@t3tools/desktop",
+          "run",
+          "ensure:electron",
+        )),
     },
-    { name: "typecheck", run: async () => void (await exec("typecheck", "pnpm", "run", "typecheck")) },
+    {
+      name: "typecheck",
+      run: async () => void (await exec("typecheck", "pnpm", "run", "typecheck")),
+    },
     { name: "lint", run: async () => void (await exec("lint", "pnpm", "run", "lint")) },
     { name: "test", run: async () => void (await exec("test", "pnpm", "run", "test")) },
     {
@@ -237,10 +261,59 @@ function isDroppedWorkflow(file: string): boolean {
   return file.startsWith(`${WORKFLOWS_DIR}/`) && file !== KEPT_WORKFLOW;
 }
 
+interface WorkflowCoupled {
+  readonly delete: readonly { readonly file: string }[];
+  readonly replace: readonly {
+    readonly file: string;
+    readonly from: string;
+    readonly to: string;
+  }[];
+}
+
+function readWorkflowCoupled(root: string): WorkflowCoupled {
+  return JSON.parse(
+    NodeFS.readFileSync(NodePath.join(root, WORKFLOW_COUPLED), "utf8"),
+  ) as WorkflowCoupled;
+}
+
+// Deletes Upstream's workflows (all but fork-check.yml) and applies fork/workflow-coupled.json.
+// Idempotent. Returns problems: a `replace` whose file or target text is gone.
+function dropWorkflows(
+  root: string,
+  tracked: readonly string[],
+  log: (line: string) => void,
+): string[] {
+  for (const file of tracked.filter(isDroppedWorkflow)) {
+    NodeFS.rmSync(NodePath.join(root, file), { force: true });
+    log(`sync: deleted ${file}`);
+  }
+  const coupled = readWorkflowCoupled(root);
+  for (const { file } of coupled.delete) {
+    const path = NodePath.join(root, file);
+    if (!NodeFS.existsSync(path)) continue;
+    NodeFS.rmSync(path);
+    log(`sync: deleted ${file} (workflow-coupled)`);
+  }
+  const problems: string[] = [];
+  for (const { file, from, to } of coupled.replace) {
+    const path = NodePath.join(root, file);
+    const content = NodeFS.existsSync(path) ? NodeFS.readFileSync(path, "utf8") : undefined;
+    if (content?.includes(to)) continue;
+    if (content === undefined || !content.includes(from)) {
+      problems.push(`TARGET NOT FOUND in ${file}: ${JSON.stringify(from)}`);
+      continue;
+    }
+    NodeFS.writeFileSync(
+      path,
+      content.replace(from, () => to),
+    );
+    log(`sync: edited ${file} (workflow-coupled)`);
+  }
+  return problems;
+}
+
 // The real runner. `env` defaults to this process's environment; `echo` streams output.
-export function makeRunner(
-  options: { env?: NodeJS.ProcessEnv; echo?: boolean } = {},
-): Runner {
+export function makeRunner(options: { env?: NodeJS.ProcessEnv; echo?: boolean } = {}): Runner {
   const env = options.env ?? process.env;
   const echo = options.echo ?? true;
   return {
@@ -320,13 +393,24 @@ async function killGroup(pid: number | undefined): Promise<void> {
 }
 
 async function main(args: readonly string[]): Promise<number> {
+  const root = NodePath.join(import.meta.dirname, "..");
+  if (args.length === 1 && args[0] === "--drop-workflows") {
+    // The workflows step on its own, for a Sync finished by hand (fork/SYNC.md).
+    const tracked = NodeChildProcess.execFileSync("git", ["ls-files", "--", WORKFLOWS_DIR], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    const problems = dropWorkflows(root, tracked.split("\n"), (line) => console.error(line));
+    for (const problem of problems) console.error(`sync: ${problem}`);
+    return problems.length > 0 ? 1 : 0;
+  }
   if (args.length !== 1 || args[0]?.startsWith("-")) {
-    console.error("usage: node fork/sync.ts vX.Y.Z");
+    console.error("usage: node fork/sync.ts vX.Y.Z | --drop-workflows");
     return 2;
   }
   return sync({
     tag: args[0] ?? "",
-    root: NodePath.join(import.meta.dirname, ".."),
+    root,
     runner: makeRunner(),
     log: (line) => console.error(line),
   });
