@@ -52,7 +52,7 @@ const setupBaseDir = Effect.fn("browserSetup.baseDir")(function* (explicit: Opti
     .pipe(Effect.orElseSucceed(() => ""));
   const home = entry.trim().split(":")[5];
   const path = yield* Path.Path;
-  return home ? path.join(home, ".t3") : yield* resolveBaseDir(undefined);
+  return home ? path.join(home, ".h3") : yield* resolveBaseDir(undefined); // [fork] H3 server home
 });
 
 const aptOffers = Effect.fn("browserSetup.aptOffers")(function* (name: string) {

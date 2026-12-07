@@ -149,6 +149,93 @@ const RULES: readonly Rule[] = [
     from: 'NodePath.join(appDataDirectory, "t3code-backend-recovery");',
     to: 'NodePath.join(appDataDirectory, "h3-backend-recovery");',
   },
+  // Server home (#7, owner decision): H3's default T3 home is ~/.h3 (dev state ~/.h3/dev, packaged
+  // ~/.h3/userdata) for the desktop app, the server and dev-runner, and dev-runner never seeds a
+  // worktree database from ~/.t3/userdata. T3CODE_HOME, the t3 CLI and a worktree's own .t3 stay.
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopStatePaths.ts",
+    from: '    input.joinPath(input.homeDirectory, ".t3"),',
+    to: '    input.joinPath(input.homeDirectory, ".h3"),',
+  },
+  {
+    kind: "replace",
+    file: "apps/server/src/os-jank.ts",
+    from: '    return join(yield* HostProcess.HomeDirectory, ".t3");',
+    to: '    return join(yield* HostProcess.HomeDirectory, ".h3"); // [fork] H3 server home',
+  },
+  {
+    kind: "replace",
+    file: "apps/server/src/cli/browser.ts",
+    from: '  return home ? path.join(home, ".t3") : yield* resolveBaseDir(undefined);',
+    to: '  return home ? path.join(home, ".h3") : yield* resolveBaseDir(undefined); // [fork] H3 server home',
+  },
+  {
+    kind: "replace",
+    file: "scripts/dev-runner.ts",
+    from: '  path.join(NodeOS.homedir(), ".t3"),',
+    to: '  path.join(NodeOS.homedir(), ".h3"),',
+  },
+  {
+    kind: "replace",
+    file: "scripts/dev-runner.ts",
+    from: '  const isLiveHome = resolvedBaseDir === path.join(yield* HostProcess.HomeDirectory, ".t3");',
+    to: '  const isLiveHome = resolvedBaseDir === path.join(yield* HostProcess.HomeDirectory, ".h3");',
+  },
+  {
+    kind: "replace",
+    file: "scripts/dev-runner.ts",
+    from: "    seed: input.seed !== false,",
+    to: "    seed: false, // [fork] H3 never seeds from ~/.t3",
+  },
+  {
+    kind: "replace",
+    file: "scripts/dev-runner.ts",
+    from: [
+      "    Flag.withDescription(",
+      '      "Seed an empty worktree database from ~/.t3 on first start (read-only, via migrate-dev-db) if the source is at most 500 MiB. On by default; --no-seed or T3CODE_DEV_SEED=0 skips it.",',
+      "    ),",
+    ].join("\n"),
+    to: '    Flag.withDescription("Ignored: H3 never seeds a worktree database from ~/.t3."),',
+  },
+  // Upstream's tests of the above.
+  {
+    kind: "replace",
+    file: "apps/desktop/src/app/DesktopEnvironment.test.ts",
+    from: [
+      '      assert.equal(development.stateDir, "/Users/alice/.t3/dev");',
+      '      assert.equal(production.stateDir, "/Users/alice/.t3/userdata");',
+    ].join("\n"),
+    to: [
+      '      assert.equal(development.stateDir, "/Users/alice/.h3/dev");',
+      '      assert.equal(production.stateDir, "/Users/alice/.h3/userdata");',
+    ].join("\n"),
+  },
+  {
+    kind: "replace",
+    file: "scripts/dev-runner.test.ts",
+    from: [
+      '        assert.equal(yield* homeFor("~/.t3"), undefined);',
+      '        assert.equal(yield* homeFor("/home/dev/.t3/"), undefined);',
+    ].join("\n"),
+    to: [
+      '        assert.equal(yield* homeFor("~/.h3"), undefined);',
+      '        assert.equal(yield* homeFor("/home/dev/.h3/"), undefined);',
+    ].join("\n"),
+  },
+  {
+    kind: "replace",
+    file: "scripts/dev-runner.test.ts",
+    from: [
+      "          const [seedArgs] = yield* spawnedArgs(undefined);",
+      '          assert.includeMembers([...(seedArgs ?? [])], ["--base-dir", path.join(root, ".t3")]);',
+    ].join("\n"),
+    to: [
+      "          // [fork] H3 never seeds from ~/.t3, even when asked.",
+      "          assert.deepStrictEqual(yield* spawnedArgs(undefined), []);",
+      "          assert.deepStrictEqual(yield* spawnedArgs(true), []);",
+    ].join("\n"),
+  },
 ];
 
 // Visible branding the check looks for, line by line, in text files.
