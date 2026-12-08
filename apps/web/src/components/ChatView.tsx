@@ -3958,6 +3958,7 @@ export default function ChatView(props: ChatViewProps) {
                   }
                   listRef={legendListRef}
                   runs={serverProjection?.runs ?? []}
+                  authorProjectId={activeThreadProjectId} // [fork] H3 Author Names
                   latestRun={activeActivityRun}
                   usageLimitRunId={usageLimitRunId}
                   announcedRun={announcedRun(activeActivityRun, serverProjection?.runs ?? [])}

@@ -19,6 +19,7 @@ import * as PeerLinkRequests from "./peer/PeerLinkRequests.ts";
 import * as PeerLinks from "./peer/PeerLinks.ts";
 import * as PeerThreadRelay from "./peer/PeerThreadRelay.ts";
 import * as ThreadHandoff from "./peer/handoff/ThreadHandoff.ts";
+import * as GitAuthorName from "./h3/GitAuthorName.ts"; // [fork] H3 Author Names
 
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -1569,6 +1570,7 @@ export const layerWsRpc = (
       const applicationEvents = yield* OrchestrationEventStore.OrchestrationEventStore;
       const projectStore = yield* ProjectStore.ProjectStoreV2;
       const projectService = yield* ProjectService.ProjectService;
+      const gitAuthorName = yield* GitAuthorName.GitAuthorName; // [fork] H3 Author Names
       const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
       const threadWorkspace = yield* ThreadWorkspaceService.ThreadWorkspaceService;
       const eventLoopMonitor = yield* EventLoopMonitor.EventLoopMonitor;
@@ -3376,6 +3378,12 @@ export const layerWsRpc = (
                 }),
             ),
           ),
+        // [fork] H3 Author Names
+        [WS_METHODS.projectsGitAuthorName]: (input) =>
+          gitAuthorName
+            .forProject(input.projectId)
+            .pipe(Effect.map((name) => (name === undefined ? {} : { name }))),
+        // [/fork]
         [WS_METHODS.projectsReadFile]: (input) =>
           workspaceFileSystem.readFile(input).pipe(
             Effect.mapError(

@@ -16,6 +16,7 @@ import { ChatCanvasTimelineContext } from "./ChatCanvasContext";
 import { WorkLogBlock } from "./WorkLog";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import type { WorktreeSetupSnapshot } from "@t3tools/contracts";
+import type { ProjectId } from "@t3tools/contracts"; // [fork] H3 Author Names
 import { deriveTimelineMinimapItems } from "./timelineMinimapItems";
 import {
   type AssistantCitation,
@@ -329,6 +330,7 @@ interface MessagesTimelineProps {
   onFileOpen?: (attachment: ChatFileAttachment) => void;
   onFileDownload?: (attachment: ChatFileAttachment) => void;
   activeThreadEnvironmentId: EnvironmentId;
+  authorProjectId?: ProjectId | undefined; // [fork] H3 Author Names
   markdownCwd: string | undefined;
   resolvedTheme: "light" | "dark";
   timestampFormat: TimestampFormat;
@@ -436,6 +438,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   onFileOpen = NOOP_OPEN_ATTACHMENT,
   onFileDownload = NOOP_OPEN_ATTACHMENT,
   activeThreadEnvironmentId,
+  authorProjectId, // [fork] H3 Author Names
   markdownCwd,
   resolvedTheme,
   timestampFormat,
@@ -712,6 +715,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // [fork] H3 Author Names
   const authorNames = useAuthorNames({
     environmentId: activeThreadEnvironmentId,
+    projectId: authorProjectId,
     runs: runsProp,
     guestMode,
   });
