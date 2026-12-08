@@ -131,6 +131,13 @@ export const THEME_CSS_HOOKS = [
   { selector: '[data-message-role="user"]', styles: "user message row" },
   { selector: "[data-user-message-bubble]", styles: "user message bubble" },
   { selector: '[data-message-role="assistant"]', styles: "assistant message row" },
+  // [fork] H3 Author Names
+  { selector: "[data-author-name]", styles: "author name, the message row's heading" },
+  {
+    selector: "[data-author-follow-up]",
+    styles: "author name on a grouped follow-up message, hidden from sight",
+  },
+  // [/fork]
   { selector: ".chat-markdown", styles: "assistant text" },
   { selector: ".chat-markdown-codeblock", styles: "code block" },
   { selector: "[data-chat-composer-form]", styles: "composer" },
