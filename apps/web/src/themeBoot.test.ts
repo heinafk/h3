@@ -217,6 +217,7 @@ describe("index.html boot script", () => {
       IRIS_THEME,
       H3_THEME, // [fork] H3 Theme
     ]) {
+      if (theme !== H3_THEME) expect(theme.appearance).toBe("light"); // [fork] H3 is dark-first
       for (const mode of ["light", "dark"] as const) {
         const colors = getThemeColorsForMode(theme, mode);
         expect(colors).not.toBeNull();

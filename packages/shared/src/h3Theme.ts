@@ -142,17 +142,26 @@ const H3_CSS = `:root {
   max-width: 100%;
   justify-content: flex-start;
 }
+/* The tint rides on the app's own message fill, so guest and media-only bubbles keep theirs. */
 [data-user-message-bubble] {
   width: 100%;
-  padding-block: 0.375rem;
   border-radius: 0 var(--radius) var(--radius) 0;
-  border-inline-start: 2px solid var(--app-theme-accent);
-  background-color: color-mix(in srgb, var(--app-theme-accent) 8%, transparent);
+  box-shadow: inset 2px 0 0 var(--app-theme-accent);
+  --color-message: color-mix(in srgb, var(--app-theme-accent) 8%, transparent);
 }
-/* Hover actions of grouped messages float past the bubble's start edge, which a full-width row
-   clips. Insets move only that absolute child; the bubble's other children are static. */
+[data-user-message-bubble]:dir(rtl) {
+  border-radius: var(--radius) 0 0 var(--radius);
+  box-shadow: inset -2px 0 0 var(--app-theme-accent);
+}
+[data-user-message-bubble] * {
+  --color-message: var(--message-surface);
+}
+/* Grouped messages float their hover actions past the bubble's start edge, off a full-width row.
+   Put them in flow at the bubble's end, below the text. The bubble's other children are static. */
 [data-user-message-bubble] > :last-child {
-  inset-inline: auto 0.25rem;
+  position: static;
+  translate: none;
+  margin-inline-start: auto;
 }
 
 [data-timeline-row-kind="message"],
@@ -161,14 +170,6 @@ const H3_CSS = `:root {
 [data-timeline-row-kind="context-compaction"] {
   padding-bottom: 0.5rem;
 }
-[data-timeline-row-kind="work"] *,
-[data-timeline-row-kind="work-live"] *,
-[data-timeline-row-kind="work-toggle"] *,
-[data-timeline-row-kind="thinking"] * {
-  min-height: auto;
-  line-height: 1.375;
-}
-
 [data-thread-item] {
   padding-block: 0;
 }
