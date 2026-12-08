@@ -102,13 +102,16 @@ it.layer(platform)("GitAuthorName", (it) => {
     ),
   );
 
-  it.effect("gives no name when none is set, for a non-repo folder or an unknown project", () =>
-    withProject(() =>
-      Effect.gen(function* () {
-        const names = yield* GitAuthorName.GitAuthorName;
-        assert.isUndefined(yield* names.forProject(projectId));
-        assert.isUndefined(yield* names.forProject(ProjectId.make("missing")));
-      }),
-    ),
+  it.effect(
+    "gives no name for a non-repo folder or an unknown project, even with a global name",
+    () =>
+      withProject(({ root, git, globalConfig }) =>
+        Effect.gen(function* () {
+          yield* git(root, ["config", "--file", globalConfig, "user.name", "Global Name"]);
+          const names = yield* GitAuthorName.GitAuthorName;
+          assert.isUndefined(yield* names.forProject(projectId));
+          assert.isUndefined(yield* names.forProject(ProjectId.make("missing")));
+        }),
+      ),
   );
 });
