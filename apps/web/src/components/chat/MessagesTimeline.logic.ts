@@ -1779,7 +1779,7 @@ export function deriveMessagesTimelineRows(
     worktreeSetup?: WorktreeSetupSnapshot | null;
     toolCallVisibility?: ToolCallVisibility;
     revealedMessageId?: MessageId | null;
-    authorNames?: AuthorNamesContext; // [fork] H3 Author Names
+    authorNames?: AuthorNamesContext | undefined; // [fork] H3 Author Names
   },
   resolve: MessageResolver = m,
 ): MessagesTimelineRow[] {

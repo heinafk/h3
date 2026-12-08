@@ -22795,5 +22795,9 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Navigationseinträge: ", ["enabled"], " von ", ["total"], " an"]
+  "4ffc7bec32e0b867": ["Navigationseinträge: ", ["enabled"], " von ", ["total"], " an"],
+  "7b8265f346872820": "Zeigt im Chat an, wer jede Nachricht geschrieben hat.",
+  "b75b71f8fd42655d": "Autorennamen auf Standard zurücksetzen",
+  "044e446799fdbae3": "Autorennamen",
+  "257c9d2033a82e1c": "absender wer nachricht geschrieben chat git name anbieter bezeichnung autor"
 }
