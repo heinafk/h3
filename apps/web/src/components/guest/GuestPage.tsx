@@ -436,7 +436,7 @@ function NameForm({
 
 /** The owner's timeline, read-only, with the guest's own messages and composer below it. */
 function GuestThread({
-  view: { shareId, title, expiresAt, messages, model },
+  view: { shareId, title, guestName, expiresAt, messages, model }, // [fork] H3 Author Names: guestName
   projection,
   awaitingRowIds,
   historyControls,
@@ -469,6 +469,7 @@ function GuestThread({
         <ReadOnlyThreadTimeline
           // No ":" so the timeline finds no environment thread behind the key.
           threadKey={`guest-${shareId}`}
+          guestMode={{ modelDriver: model.driver }} // [fork] H3 Author Names
           projection={projection}
           historyControls={historyControls}
           turnItemSource={turnItemSource}
@@ -482,7 +483,11 @@ function GuestThread({
               <ol className="chat-content-lane flex flex-col gap-4 pb-4">
                 {unplaced.map((message) => (
                   <li key={message.id}>
-                    <UnplacedGuestMessage shareId={shareId} message={message} />
+                    <UnplacedGuestMessage
+                      shareId={shareId}
+                      guestName={guestName} // [fork] H3 Author Names
+                      message={message}
+                    />
                   </li>
                 ))}
               </ol>
@@ -524,19 +529,24 @@ const openExpandedImage = (preview: ExpandedImagePreview) => {
 /** A guest message the owner has not sent yet, or chose not to send. */
 function UnplacedGuestMessage({
   shareId,
+  guestName, // [fork] H3 Author Names
   message,
 }: {
   readonly shareId: GuestShareView["shareId"];
+  readonly guestName: string; // [fork] H3 Author Names
   readonly message: ThreadGuestMessage;
 }) {
   // A dismissed message's files are deleted, so only their names remain.
   const served = message.status !== "dismissed";
-  const gt = useGT();
+  // [fork] H3 Author Names: no `gt`; the guest's name replaced a translated "You"
+  // [/fork]
   const m = useMessages();
   const url = (attachment: { readonly id: string }) => guestAttachmentUrl(shareId, attachment.id);
   return (
     <div className="flex flex-col items-end gap-1">
-      <GuestMessageName name={gt({ context: "the guest's own messages" })`You`} />
+      {/* [fork] H3 Author Names: the guest's own name, not "You" */}
+      <GuestMessageName name={guestName} />
+      {/* [/fork] */}
       <div
         className={cn(
           BUBBLE,

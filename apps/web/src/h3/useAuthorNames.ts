@@ -14,6 +14,8 @@ import { agentLabelsByRun, type AuthorNamesContext } from "./authorNames";
 export function useAuthorNames(input: {
   readonly environmentId: EnvironmentId;
   readonly runs: ReadonlyArray<{ readonly id: RunId; readonly providerInstanceId: string }>;
+  /** Only from the guest page; see `AuthorNamesContext.guestMode`. */
+  readonly guestMode?: AuthorNamesContext["guestMode"] | undefined;
 }): AuthorNamesContext {
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(input.environmentId));
   const providerLabels = useAtomValue(
@@ -25,7 +27,8 @@ export function useAuthorNames(input: {
         .join("\n");
     },
   );
-  const signature = `${providerLabels}\0${input.runs
+  const guestMode = input.guestMode;
+  const signature = `${guestMode ? `guest:${guestMode.modelDriver ?? ""}` : ""}\0${providerLabels}\0${input.runs
     .map((run) => `${run.id}\t${run.providerInstanceId}`)
     .join("\n")}`;
   const [state, setState] = useState<{
@@ -45,6 +48,7 @@ export function useAuthorNames(input: {
     userName: null,
     agentLabelByRunId,
     ...(latestRun ? { fallbackAgentLabel: agentLabelByRunId.get(latestRun.id)! } : {}),
+    ...(guestMode ? { guestMode } : {}),
   };
   setState({ signature, value });
   return value;

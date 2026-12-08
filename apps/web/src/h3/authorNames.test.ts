@@ -1,4 +1,4 @@
-import { MessageId, RunId } from "@t3tools/contracts";
+import { MessageId, ProviderDriverKind, RunId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -182,6 +182,21 @@ describe("Author Names in timeline rows", () => {
     expect(computeStableMessagesTimelineRows(derive(null), first)).toBe(first);
     const renamed = computeStableMessagesTimelineRows(derive("Hein"), first);
     expect(renamed.result[0]).toMatchObject({ author: { name: "Hein" } });
+  });
+
+  it('in guest mode names the owner "private" and the agent by the shared model\'s provider', () => {
+    const guest = message("g1", "user", runA, { context: { guest: { name: "Ana", text: "hi" } } });
+    expect(
+      authors([message("u1", "user", runA), message("a1", "assistant", null), guest], {
+        userName: "Hein",
+        agentLabelByRunId: new Map(),
+        guestMode: { modelDriver: ProviderDriverKind.make("codex") },
+      }),
+    ).toEqual([
+      ["u1", { kind: "user", name: "private", startsRun: true }],
+      ["a1", { kind: "agent", name: "Codex", startsRun: true }],
+      ["g1", { kind: "guest", name: "Ana", startsRun: true }],
+    ]);
   });
 
   it("leaves rows without Authors when no Author Names context is given", () => {
