@@ -147,14 +147,14 @@ const H3_CSS = `:root {
   width: 100%;
   border-radius: 0 var(--radius) var(--radius) 0;
   box-shadow: inset 2px 0 0 var(--app-theme-accent);
-  --color-message: color-mix(in srgb, var(--app-theme-accent) 8%, transparent);
+  --message-surface: color-mix(in srgb, var(--app-theme-accent) 8%, transparent);
 }
 [data-user-message-bubble]:dir(rtl) {
   border-radius: var(--radius) 0 0 var(--radius);
   box-shadow: inset -2px 0 0 var(--app-theme-accent);
 }
 [data-user-message-bubble] * {
-  --color-message: var(--message-surface);
+  --message-surface: var(--app-theme-message-surface);
 }
 /* Grouped messages float their hover actions past the bubble's start edge, off a full-width row.
    Put them in flow at the bubble's end, below the text. The bubble's other children are static. */

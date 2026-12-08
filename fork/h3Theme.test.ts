@@ -75,7 +75,8 @@ NodeTest.describe("H3 Theme", () => {
     const bubbleProperties = rules
       .filter((rule) => rule.selectors.includes("[data-user-message-bubble]"))
       .flatMap((rule) => rule.properties);
-    NodeAssert.ok(bubbleProperties.length > 0);
+    // Compiled `bg-message` reads --message-surface directly, so that is what tints the bubble.
+    NodeAssert.ok(bubbleProperties.includes("--message-surface"));
     for (const property of bubbleProperties) {
       NodeAssert.doesNotMatch(property, /^(background|border(?!-radius)|padding)/, property);
     }
