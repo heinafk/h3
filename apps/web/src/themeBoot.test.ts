@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { H3_THEME } from "@t3tools/shared/themePalettes"; // [fork] H3 Theme
 import indexHtml from "../index.html?raw";
 import {
   CUSTOM_THEMES_STORAGE_KEY,
@@ -192,6 +193,13 @@ describe("index.html boot script", () => {
       storage: { [THEME_STORAGE_KEY]: "dark" },
       prefersDark: false,
     },
+    // [fork] H3 Theme
+    {
+      name: "the dark-first H3 Theme without an appearance mode stays dark on a light OS",
+      storage: { [THEME_STORAGE_KEY]: "h3" },
+      prefersDark: false,
+    },
+    // [/fork]
   ];
 
   it.each(parityCases)("matches the runtime appearance: $name", ({ storage, prefersDark }) => {
@@ -200,8 +208,14 @@ describe("index.html boot script", () => {
   });
 
   it("keeps every built-in boot splash in sync with the real palettes", () => {
-    for (const theme of [T3_CHAT_THEME, GROVE_THEME, OCEAN_THEME, EMBER_THEME, IRIS_THEME]) {
-      expect(theme.appearance).toBe("light");
+    for (const theme of [
+      T3_CHAT_THEME,
+      GROVE_THEME,
+      OCEAN_THEME,
+      EMBER_THEME,
+      IRIS_THEME,
+      H3_THEME, // [fork] H3 Theme
+    ]) {
       for (const mode of ["light", "dark"] as const) {
         const colors = getThemeColorsForMode(theme, mode);
         expect(colors).not.toBeNull();

@@ -1,4 +1,17 @@
-export const BUILT_IN_THEME_IDS = ["t3-chat", "grove", "ocean", "ember", "iris"] as const;
+// [fork] H3 Theme
+import { H3_THEME } from "./h3Theme.ts";
+
+export { H3_THEME };
+// [/fork]
+
+export const BUILT_IN_THEME_IDS = [
+  "t3-chat",
+  "grove",
+  "ocean",
+  "ember",
+  "iris",
+  "h3", // [fork] H3 Theme
+] as const;
 
 export const MOBILE_DEFAULT_THEME_ID = "t3-code";
 
@@ -924,6 +937,7 @@ export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
   OCEAN_THEME,
   EMBER_THEME,
   IRIS_THEME,
+  H3_THEME, // [fork] H3 Theme
 ];
 
 export function getThemeColorsForAppearance(

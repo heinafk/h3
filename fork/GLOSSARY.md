@@ -22,6 +22,9 @@ A `[fork]` comment around H3's edit inside an Upstream file.
 **Rebrand**
 Re-applying H3's name, icons and notice to Upstream files; one step of a Sync.
 
+**H3 Theme**
+H3's own theme, offered next to Upstream's themes. Every H3 client shows it until the user picks another.
+
 ## Relationships
 
 - A **Sync** brings in exactly one **Release**, on its own **Sync Branch**.
