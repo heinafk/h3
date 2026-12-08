@@ -1,7 +1,7 @@
 // H3 Author Names: the timeline's AuthorNamesContext for one thread, or none when the device's
 // Author Names toggle is off.
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, ProjectId, RunId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ProviderInstanceId, RunId } from "@t3tools/contracts";
 import { useState } from "react";
 
 import { useClientSettings } from "../hooks/useSettings";
@@ -18,7 +18,10 @@ export function useAuthorNames(input: {
   readonly environmentId: EnvironmentId;
   /** The thread's project, whose git name labels the user's messages. */
   readonly projectId?: ProjectId | undefined;
-  readonly runs: ReadonlyArray<{ readonly id: RunId; readonly providerInstanceId: string }>;
+  readonly runs: ReadonlyArray<{
+    readonly id: RunId;
+    readonly providerInstanceId: ProviderInstanceId;
+  }>;
   /** Only from the guest page; see `AuthorNamesContext.guestMode`. */
   readonly guestMode?: AuthorNamesContext["guestMode"] | undefined;
 }): AuthorNamesContext | undefined {
@@ -29,8 +32,8 @@ export function useAuthorNames(input: {
     (providers) => {
       const entries = deriveProviderInstanceEntries(providers ?? []);
       return (settings ? brandProviderInstanceEntries(entries, settings) : entries)
-        .map((entry) => `${entry.instanceId}\t${entry.displayName}`)
-        .join("\n");
+        .map((entry) => [entry.instanceId, entry.displayName] as const)
+        .toSorted(([a], [b]) => a.localeCompare(b));
     },
   );
   const guestMode = input.guestMode;
@@ -39,26 +42,25 @@ export function useAuthorNames(input: {
     input.environmentId,
     guestMode || !enabled ? undefined : input.projectId,
   );
-  const signature = `${guestMode ? `guest:${guestMode.modelDriver ?? ""}` : ""}\0${userName ?? ""}\0${providerLabels}\0${input.runs
-    .map((run) => `${run.id}\t${run.providerInstanceId}`)
-    .join("\n")}`;
+  const signature = JSON.stringify([
+    guestMode ?? null,
+    userName,
+    providerLabels,
+    input.runs.map((run) => [run.id, run.providerInstanceId]),
+  ]);
   const [state, setState] = useState<{
     readonly signature: string;
     readonly value: AuthorNamesContext;
   } | null>(null);
   if (state?.signature === signature) return enabled ? state.value : undefined;
-  const labelByInstanceId = new Map(
-    providerLabels
-      .split("\n")
-      .filter((line) => line !== "")
-      .map((line) => line.split("\t") as [string, string]),
-  );
-  const agentLabelByRunId = agentLabelsByRun(input.runs, labelByInstanceId);
-  const latestRun = input.runs.findLast((run) => agentLabelByRunId.has(run.id));
+  const agentLabelByRunId = agentLabelsByRun(input.runs, new Map(providerLabels));
+  const fallbackAgentLabel = input.runs
+    .map((run) => agentLabelByRunId.get(run.id))
+    .findLast((label) => label !== undefined);
   const value: AuthorNamesContext = {
     userName,
     agentLabelByRunId,
-    ...(latestRun ? { fallbackAgentLabel: agentLabelByRunId.get(latestRun.id)! } : {}),
+    ...(fallbackAgentLabel === undefined ? {} : { fallbackAgentLabel }),
     ...(guestMode ? { guestMode } : {}),
   };
   setState({ signature, value });

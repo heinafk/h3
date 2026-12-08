@@ -2621,7 +2621,7 @@ export function deriveMessagesTimelineRows(
   const result = attachTrailingToolGroupsToAssistant(
     attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
   );
-  // [fork] H3 Author Names: withAuthors below returns these rows
+  // [fork] H3 Author Names
   const rows = result.map((row, index) => {
     // [/fork]
     if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
