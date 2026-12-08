@@ -22583,5 +22583,9 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Navigeringsposter: ", ["enabled"], " av ", ["total"], " på"]
+  "4ffc7bec32e0b867": ["Navigeringsposter: ", ["enabled"], " av ", ["total"], " på"],
+  "7b8265f346872820": "Visar i chatten vem som skrev varje meddelande.",
+  "b75b71f8fd42655d": "Återställ författarnamn till standard",
+  "044e446799fdbae3": "Författarnamn",
+  "257c9d2033a82e1c": "avsändare vem skrev meddelande chatt git namn leverantör etikett författare"
 }

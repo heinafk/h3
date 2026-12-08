@@ -1,4 +1,5 @@
-import { MessageId, RunId } from "@t3tools/contracts";
+import { ClientSettingsSchema, MessageId, RunId } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -184,12 +185,35 @@ describe("Author Names in timeline rows", () => {
     expect(renamed.result[0]).toMatchObject({ author: { name: "Hein" } });
   });
 
-  it("leaves rows without Authors when no Author Names context is given", () => {
-    expect(
-      authors([message("u1", "user", runA), message("a1", "assistant", runA)], undefined),
-    ).toEqual([
-      ["u1", undefined],
-      ["a1", undefined],
+  it("leaves every row as it was before Author Names when the toggle is off", () => {
+    const sent: TimelineEntry = {
+      id: "s1",
+      kind: "sent-message",
+      createdAt: at(),
+      runId: runA,
+      text: "Sent to you",
+    };
+    const guest = message("g1", "user", runA, { context: { guest: { name: "Ana", text: "hi" } } });
+    const rows = deriveMessagesTimelineRows({
+      timelineEntries: [message("u1", "user", runA), guest, message("a1", "assistant", runA), sent],
+      isWorking: false,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+      expandedRunIds: new Set([runA]),
+    });
+    expect(rows.map((row) => [row.id, "author" in row])).toEqual([
+      ["u1", false],
+      ["g1", false],
+      ["a1", false],
+      ["s1", false],
     ]);
+  });
+});
+
+describe("Author Names setting", () => {
+  it("is on for settings saved before the toggle existed, and can be turned off", () => {
+    const decode = Schema.decodeUnknownSync(ClientSettingsSchema);
+    expect(decode({}).authorNamesEnabled).toBe(true);
+    expect(decode({ authorNamesEnabled: false }).authorNamesEnabled).toBe(false);
   });
 });

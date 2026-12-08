@@ -22430,5 +22430,9 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Navigation entries: ", ["enabled"], " of ", ["total"], " on"]
+  "4ffc7bec32e0b867": ["Navigation entries: ", ["enabled"], " of ", ["total"], " on"],
+  "7b8265f346872820": "Show who wrote each message in the chat.",
+  "b75b71f8fd42655d": "Reset author names to default",
+  "044e446799fdbae3": "Author names",
+  "257c9d2033a82e1c": "sender who wrote message chat git name provider label"
 }
