@@ -63,6 +63,7 @@ import {
   SnapShotAttachmentDetails,
 } from "./SnapShotAttachmentDetails";
 import { GuestMessageName, guestBubbleClassName } from "./guestMessageStyle";
+import { AuthorName } from "../../h3/AuthorName"; // [fork] H3 Author Names
 import { MessageCopyButton } from "./MessageCopyButton";
 import { promptLinkFor } from "../promptLinks/copyPromptLink";
 import { PierreEntryIcon } from "./PierreEntryIcon";
@@ -545,6 +546,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
   const userMessage = resolveUserMessagePresentation(row.message);
   // Messages from other agents fold to one line so the user's own messages stay easy to find.
   const folded = userMessage.attribution === "agent";
+  const author = folded ? undefined : row.author; // [fork] H3 Author Names: a folded row names itself
   const [expanded, setExpanded] = useState(false);
   const revealFoldRef = findRevealRef(() => setExpanded(true));
   const senderShell = useQuietThreadShell(folded ? senderRef : null);
@@ -963,20 +965,28 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
       className="group @container flex flex-col items-end gap-1"
       data-user-message-attribution={folded ? "agent" : undefined}
     >
-      {userMessage.attribution === "t3code" ? (
-        <p
-          className="me-1 text-2xs text-muted-foreground/70"
-          data-user-message-attribution="t3code"
-        >
-          <T>Sent by H3</T>
-        </p>
-      ) : null}
-      {/* The row's heading already names the guest for screen readers. */}
-      {userMessage.guestName !== undefined ? (
-        <div aria-hidden>
-          <GuestMessageName name={userMessage.guestName} />
-        </div>
-      ) : null}
+      {/* [fork] H3 Author Names: the Author Name is the row's heading */}
+      {author ? (
+        <AuthorName author={author} side="end" />
+      ) : (
+        <>
+          {userMessage.attribution === "t3code" ? (
+            <p
+              className="me-1 text-2xs text-muted-foreground/70"
+              data-user-message-attribution="t3code"
+            >
+              <T>Sent by H3</T>
+            </p>
+          ) : null}
+          {/* The row's heading already names the guest for screen readers. */}
+          {userMessage.guestName !== undefined ? (
+            <div aria-hidden>
+              <GuestMessageName name={userMessage.guestName} />
+            </div>
+          ) : null}
+        </>
+      )}
+      {/* [/fork] */}
       {(row.message.inputIntent === "steer" ||
         row.message.inputIntent === "promoted_queued_to_steer") &&
       !row.continuesSteer ? (
@@ -988,9 +998,13 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
       {mediaAboveText ? (
         <div className="flex max-w-[80%] justify-end">
           {/* The heading leads the media so screen readers reach it before the images. */}
-          <MessageAuthorHeading>
-            {gt({ context: "author of the user's own message" })`You`}
-          </MessageAuthorHeading>
+          {/* [fork] H3 Author Names */}
+          {author ? null : (
+            <MessageAuthorHeading>
+              {gt({ context: "author of the user's own message" })`You`}
+            </MessageAuthorHeading>
+          )}
+          {/* [/fork] */}
           {mediaBlock}
         </div>
       ) : null}
@@ -1009,7 +1023,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
         data-user-message-bubble=""
       >
         {/* Outside the fold so a collapsed message still has a heading to navigate to. */}
-        {mediaAboveText ? null : (
+        {mediaAboveText || author ? null : ( // [fork] H3 Author Names
           <MessageAuthorHeading>
             {folded
               ? senderLabel
