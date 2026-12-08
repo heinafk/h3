@@ -136,11 +136,10 @@ export async function sync(options: SyncOptions): Promise<number> {
           `refs/tags/${tag}`,
         );
         if (merged.code === 0) return;
-        // Upstream changing a file H3 deletes (a workflow, or a workflow-coupled `delete` file) is
-        // a modify/delete conflict; resolve those by deleting. A conflict in a `replace` file (a
-        // quarantined test) takes Upstream's side; the workflows step quarantines it again, or, if
-        // Upstream deleted it, reports the stale entry as TARGET NOT FOUND. Any other conflict is
-        // left for a human.
+        // Files H3 deletes (workflows, workflow-coupled `delete` files) resolve by deleting. A
+        // `replace` file (quarantined test) takes Upstream's side, or is deleted if Upstream
+        // deleted it; the workflows step re-quarantines it or reports TARGET NOT FOUND. Any other
+        // conflict is left for a human.
         const unmerged = (await exec("merge", "git", "diff", "--name-only", "--diff-filter=U"))
           .split("\n")
           .filter((file) => file !== "");
