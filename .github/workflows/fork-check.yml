@@ -25,6 +25,8 @@ jobs:
         # `git submodule foreach`, which fails on them, so keep the default like Upstream's CI.
         # The job only has `contents: read`. The sparse pattern skips .repos/ like Upstream.
         with:
+          # Full history, so the changed-tests step can find the merge base.
+          fetch-depth: 0
           sparse-checkout: |
             /*
             !/.repos/
@@ -55,6 +57,11 @@ jobs:
 
       - name: Fork tests
         run: node --test 'fork/**/*.test.ts'
+
+      - name: Changed tests
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: node fork/changed-tests.ts "$BASE"
 
       - name: Typecheck
         run: pnpm run typecheck
