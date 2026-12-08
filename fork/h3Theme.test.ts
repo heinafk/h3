@@ -18,15 +18,20 @@ const theme = BUILT_IN_THEMES.find((candidate) => candidate.id === "h3");
 const css = theme?.css ?? "";
 
 /** Every rule of the H3 Theme's CSS as its comma-split selectors and its declared properties. */
-const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(
-  (rule) => ({
+const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+  .map((rule) => ({
     selectors: rule[1]!.split(",").map((selector) => selector.trim()),
-    properties: rule[2]!
-      .split(";")
-      .map((declaration) => declaration.split(":")[0]!.trim())
-      .filter((property) => property !== ""),
-  }),
-);
+    declarations: new Map(
+      rule[2]!
+        .split(";")
+        .filter((declaration) => declaration.includes(":"))
+        .map((declaration) => {
+          const colon = declaration.indexOf(":");
+          return [declaration.slice(0, colon).trim(), declaration.slice(colon + 1).trim()];
+        }),
+    ),
+  }))
+  .map((rule) => ({ ...rule, properties: [...rule.declarations.keys()] }));
 
 const ROOT = NodePath.join(import.meta.dirname, "..");
 const webSources = NodeFS.globSync("apps/web/src/**/*.{css,ts,tsx}", { cwd: ROOT })
@@ -103,7 +108,7 @@ NodeTest.describe("H3 Theme", () => {
       NodeAssert.deepEqual(unknown, [], selector);
       NodeAssert.match(
         pieces.reduce((rest, piece) => rest.replace(piece, ""), selector),
-        /^[\s>+~]*$/,
+        /^[\s>+~()]*$/,
         selector,
       );
     }
@@ -145,6 +150,47 @@ NodeTest.describe("H3 Theme", () => {
         contents,
         `${filename} is stale. Run vp run --filter @t3tools/mobile generate.`,
       );
+    }
+  });
+
+  NodeTest.it("registers the Author Name and its follow-up flag as theme CSS hooks", () => {
+    const hooks = THEME_CSS_HOOKS.map((hook) => hook.selector as string);
+    NodeAssert.ok(hooks.includes("[data-author-name]"));
+    NodeAssert.ok(hooks.includes("[data-author-follow-up]"));
+  });
+
+  // ADR 0004: the H3 Theme turns the name above the bubble into a column left of every message.
+  NodeTest.it(
+    "shows Author Names in a fixed column, end-aligned and cut off with an ellipsis",
+    () => {
+      const row = rules.find((rule) =>
+        rule.selectors.some((selector) => selector.includes(":has(> [data-author-name])")),
+      );
+      NodeAssert.equal(row?.declarations.get("display"), "grid");
+      NodeAssert.match(
+        row?.declarations.get("grid-template-columns") ?? "",
+        /^\d+ch minmax\(0, 1fr\)$/,
+      );
+
+      const name = rules.find((rule) =>
+        rule.selectors.some((selector) => /\) > \[data-author-name\]/.test(selector)),
+      );
+      NodeAssert.equal(name?.declarations.get("grid-column"), "1");
+      NodeAssert.equal(name?.declarations.get("text-align"), "end");
+      NodeAssert.equal(name?.declarations.get("overflow"), "hidden");
+      NodeAssert.equal(name?.declarations.get("white-space"), "nowrap");
+      NodeAssert.equal(name?.declarations.get("text-overflow"), "ellipsis");
+    },
+  );
+
+  // A follow-up's name is hidden and out of flow, so its column stays empty and its text lines up.
+  NodeTest.it("leaves the name column empty on grouped follow-up rows", () => {
+    const nameSelectors = rules
+      .flatMap((rule) => rule.selectors)
+      .filter((selector) => /\[data-author-name\](?::not\([^)]*\))*$/.test(selector));
+    NodeAssert.ok(nameSelectors.length > 0);
+    for (const selector of nameSelectors) {
+      NodeAssert.match(selector, /:not\(\[data-author-follow-up\]\)$/, selector);
     }
   });
 
