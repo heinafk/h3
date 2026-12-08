@@ -138,8 +138,9 @@ export async function sync(options: SyncOptions): Promise<number> {
         if (merged.code === 0) return;
         // Upstream changing a file H3 deletes (a workflow, or a workflow-coupled `delete` file) is
         // a modify/delete conflict; resolve those by deleting. A conflict in a `replace` file (a
-        // quarantined test) takes Upstream's side; the workflows step quarantines it again. Any
-        // other conflict is left for a human.
+        // quarantined test) takes Upstream's side; the workflows step quarantines it again, or, if
+        // Upstream deleted it, reports the stale entry as TARGET NOT FOUND. Any other conflict is
+        // left for a human.
         const unmerged = (await exec("merge", "git", "diff", "--name-only", "--diff-filter=U"))
           .split("\n")
           .filter((file) => file !== "");
@@ -154,8 +155,21 @@ export async function sync(options: SyncOptions): Promise<number> {
         if (deleted.length > 0) await exec("merge", "git", "rm", "--quiet", "--", ...deleted);
         const upstreams = unmerged.filter((file) => !isDeleted(file) && replaceable.has(file));
         if (upstreams.length > 0) {
-          await exec("merge", "git", "checkout", "--theirs", "--", ...upstreams);
-          await exec("merge", "git", "add", "--", ...upstreams);
+          // Entries are "<mode> <object> <stage>\t<file>", NUL-separated; stage 3 is Upstream's.
+          const stages = await exec("merge", "git", "ls-files", "-z", "-u", "--", ...upstreams);
+          const kept = new Set(
+            stages
+              .split("\0")
+              .filter((line) => line.split("\t")[0]?.endsWith(" 3"))
+              .map((line) => line.slice(line.indexOf("\t") + 1)),
+          );
+          const gone = upstreams.filter((file) => !kept.has(file));
+          if (gone.length > 0) await exec("merge", "git", "rm", "--quiet", "--", ...gone);
+          const theirs = upstreams.filter((file) => kept.has(file));
+          if (theirs.length > 0) {
+            await exec("merge", "git", "checkout", "--theirs", "--", ...theirs);
+            await exec("merge", "git", "add", "--", ...theirs);
+          }
         }
         const left = unmerged.filter((file) => !isDeleted(file) && !replaceable.has(file));
         if (left.length > 0) {

@@ -345,6 +345,27 @@ NodeTest.test(
 );
 
 NodeTest.test(
+  "a quarantined test Upstream deleted is deleted, and its stale entry fails the workflows step",
+  async (t) => {
+    const fixture = makeFixture(t);
+    fixture.git(fixture.upstream, "rm", "--quiet", "scripts/deploy.test.ts");
+    fixture.git(fixture.upstream, "commit", "--quiet", "-m", "delete the quarantined test");
+    fixture.git(fixture.upstream, "tag", "-a", "v1.2.0", "-m", "v1.2.0");
+
+    const { code, output } = await runSync(fixture, "v1.2.0", recordingRunner(fixture).runner);
+
+    NodeAssert.equal(code, 1, output);
+    NodeAssert.match(
+      output,
+      /step "workflows" failed: .*TARGET NOT FOUND in scripts\/deploy\.test\.ts/u,
+    );
+    NodeAssert.equal(currentBranch(fixture), "sync/v1.2.0");
+    NodeAssert.equal(fixture.git(fixture.root, "diff", "--name-only", "--diff-filter=U"), "");
+    NodeAssert.ok(!NodeFS.existsSync(NodePath.join(fixture.root, "scripts/deploy.test.ts")));
+  },
+);
+
+NodeTest.test(
   "a workflow-coupled edit whose target Upstream removed fails the workflows step loudly",
   async (t) => {
     const fixture = makeFixture(t);
