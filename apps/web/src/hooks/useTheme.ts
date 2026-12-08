@@ -39,6 +39,7 @@ type ThemeSnapshot = {
 type DesktopThemeBridge = Pick<DesktopBridge, "setTheme">;
 
 const STORAGE_KEY = "t3code:theme";
+export const INITIAL_THEME: Theme = "h3"; // [fork] H3 Theme
 const MEDIA_QUERY = "(prefers-color-scheme: dark)";
 const DEFAULT_THEME_SNAPSHOT: ThemeSnapshot = {
   theme: "system",
@@ -150,6 +151,9 @@ function readStoredFollowSystem(theme: Theme): boolean {
     const raw = window.localStorage.getItem(THEME_FOLLOW_SYSTEM_STORAGE_KEY);
     if (raw === "true") return true;
     if (raw === "false") return false;
+    // [fork] The initial H3 Theme follows the system until a theme is stored
+    if (window.localStorage.getItem(STORAGE_KEY) === null) return true;
+    // [/fork]
   } catch {}
 
   return theme === "system";
@@ -196,7 +200,8 @@ export function readThemePreference(): Theme {
       cause,
     });
   }
-  if (raw !== null && isKnownThemePreference(raw)) {
+  if (raw === null) return INITIAL_THEME; // [fork] H3 Theme when nothing is stored
+  if (isKnownThemePreference(raw)) {
     return canonicalThemePreference(raw);
   }
   return DEFAULT_THEME_SNAPSHOT.theme;
