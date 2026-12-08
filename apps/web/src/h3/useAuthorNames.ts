@@ -17,6 +17,8 @@ export function useAuthorNames(input: {
   /** The thread's project, whose git name labels the user's messages. */
   readonly projectId?: ProjectId | undefined;
   readonly runs: ReadonlyArray<{ readonly id: RunId; readonly providerInstanceId: string }>;
+  /** Only from the guest page; see `AuthorNamesContext.guestMode`. */
+  readonly guestMode?: AuthorNamesContext["guestMode"] | undefined;
 }): AuthorNamesContext {
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(input.environmentId));
   const providerLabels = useAtomValue(
@@ -28,8 +30,10 @@ export function useAuthorNames(input: {
         .join("\n");
     },
   );
-  const userName = useGitAuthorName(input.environmentId, input.projectId);
-  const signature = `${userName ?? ""}\0${providerLabels}\0${input.runs
+  const guestMode = input.guestMode;
+  // Guests never see the owner's git name, so it is not fetched for them.
+  const userName = useGitAuthorName(input.environmentId, guestMode ? undefined : input.projectId);
+  const signature = `${guestMode ? `guest:${guestMode.modelDriver ?? ""}` : ""}\0${userName ?? ""}\0${providerLabels}\0${input.runs
     .map((run) => `${run.id}\t${run.providerInstanceId}`)
     .join("\n")}`;
   const [state, setState] = useState<{
@@ -49,6 +53,7 @@ export function useAuthorNames(input: {
     userName,
     agentLabelByRunId,
     ...(latestRun ? { fallbackAgentLabel: agentLabelByRunId.get(latestRun.id)! } : {}),
+    ...(guestMode ? { guestMode } : {}),
   };
   setState({ signature, value });
   return value;

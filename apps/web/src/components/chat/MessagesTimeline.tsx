@@ -151,6 +151,7 @@ import {
 import { useThreadFindPositionReader } from "./useThreadFindPositionReader";
 import { ThreadActivityAnnouncer } from "./ThreadActivityAnnouncer";
 import { useStableHandoffRuns, useIncrementalTimelineRows, useStableRows } from "./useTimelineRows";
+import type { AuthorNamesContext } from "../../h3/authorNames"; // [fork] H3 Author Names
 import { useAuthorNames } from "../../h3/useAuthorNames"; // [fork] H3 Author Names
 import { useClientSettings } from "../../hooks/useSettings";
 
@@ -357,6 +358,7 @@ interface MessagesTimelineProps {
   findQuery?: string;
   activeFindMatch?: ThreadFindMatch | null;
   findNavigationId?: number;
+  guestMode?: AuthorNamesContext["guestMode"]; // [fork] H3 Author Names
 }
 
 export function MessagesTimeline(props: MessagesTimelineProps) {
@@ -455,6 +457,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   emptyPlaceholderInset,
   topFadeEnabled = false,
   historyControls,
+  guestMode, // [fork] H3 Author Names
 }: MessagesTimelineProps) {
   const gt = useGT();
   const canvas = use(ChatCanvasTimelineContext);
@@ -714,6 +717,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     environmentId: activeThreadEnvironmentId,
     projectId: authorProjectId,
     runs: runsProp,
+    guestMode,
   });
   // [/fork]
   const rawRows = useIncrementalTimelineRows(`${listIdentityKey}\0${workspaceRoot ?? ""}`, {
