@@ -120,7 +120,6 @@ const WEB_RENAMED_FILES: readonly string[] = [
   "apps/web/src/components/settings/SnapShotSettings.tsx",
   "apps/web/src/components/settings/SnapShotSetupDialog.tsx",
   "apps/web/src/components/settings/ThemeImportDialog.tsx",
-  "apps/web/src/components/settings/ThemePreviewCircles.tsx",
   "apps/web/src/components/settings/ToolsSettingsPanel.tsx",
   "apps/web/src/components/settings/UpdateTrackSwitchDialog.tsx",
   "apps/web/src/components/settings/providerStatus.ts",
@@ -194,7 +193,6 @@ const CLIENT_PACKAGE_RENAMED_FILES: readonly string[] = [
   "packages/shared/src/codexAuthCallback.ts",
   "packages/shared/src/codexAuthHandoff.ts",
   "packages/shared/src/managedPolicyFile.ts",
-  "packages/shared/src/mobileTheme.ts",
   "packages/shared/src/otelEnvironment.ts",
   "packages/shared/src/promptLinks.ts",
   "packages/shared/src/promptLinksCopy.ts",
@@ -820,6 +818,30 @@ export const RULES: readonly Rule[] = [
     from: '"Created in [T3 Code](https://t3.codes).",',
     to: `"Created in [H3](${H3_REPOSITORY_URL}).",`,
   },
+  // #16: the stock theme (`t3-code`) is "Classic", so only the H3 Theme is called "H3". These run
+  // before the renames below, which would otherwise make it a second "H3".
+  {
+    kind: "replace",
+    file: "apps/web/src/components/settings/ThemePreviewCircles.tsx",
+    from: 'id: "default",\n    label: "T3 Code",',
+    to: [
+      'id: "default",',
+      "    // oxlint-disable-next-line t3code/no-untranslated-copy -- built-in theme names are not translated",
+      '    label: "Classic",',
+    ].join("\n"),
+  },
+  {
+    kind: "replace",
+    file: "packages/shared/src/mobileTheme.ts",
+    from: '{ id: DEFAULT_MOBILE_THEME_ID, label: "T3 Code" },',
+    to: '{ id: DEFAULT_MOBILE_THEME_ID, label: "Classic" },',
+  },
+  {
+    kind: "replace",
+    file: "packages/shared/src/themeCss.ts",
+    from: "the stock T3 Code theme,",
+    to: "the stock Classic theme,",
+  },
   {
     kind: "rename",
     from: "T3 Code",
@@ -863,6 +885,13 @@ export const RULES: readonly Rule[] = [
     file: "apps/desktop/package.json",
     from: '"productName": "T3 Code (Beta)"',
     to: '"productName": "H3"',
+  },
+  // #17: Figtree is the default interface font; a Sync's install then updates the lockfile.
+  {
+    kind: "replace",
+    file: "apps/web/package.json",
+    from: '"@fontsource-variable/inter": "^5.3.0",',
+    to: '"@fontsource-variable/figtree": "^5.3.1",\n    "@fontsource-variable/inter": "^5.3.0",',
   },
   // t3.codes download and mobile pages: H3 has neither, so they point at H3's repository.
   {
