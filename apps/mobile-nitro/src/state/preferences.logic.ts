@@ -15,7 +15,14 @@ import {
 import { ToolCallVisibility } from "@t3tools/contracts/settings";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { MOBILE_THEME_IDS, type MobileThemeId } from "@t3tools/shared/mobileTheme";
+// [fork] H3 Theme default
+import {
+  DEFAULT_MOBILE_THEME_ID,
+  INITIAL_MOBILE_THEME_ID,
+  MOBILE_THEME_IDS,
+  type MobileThemeId,
+} from "@t3tools/shared/mobileTheme";
+// [/fork]
 
 import { NAVIGATION_TAB_ORDER, type NavigationTab } from "../navigation/navigationTabs.ts";
 
@@ -290,8 +297,10 @@ export type Preferences = typeof Preferences.Type;
 export const DEFAULT_PREFERENCES: Preferences = {
   language: "en",
   theme: "auto",
-  lightThemeId: "t3-code",
-  darkThemeId: "t3-code",
+  // [fork] H3 Theme is the mobile default
+  lightThemeId: INITIAL_MOBILE_THEME_ID,
+  darkThemeId: INITIAL_MOBILE_THEME_ID,
+  // [/fork]
   toolCallVisibility: "showAll",
   fontId: null,
   monoFontId: "system",
@@ -332,6 +341,11 @@ const encodeJson = Schema.encodeSync(Schema.fromJsonString(Preferences));
 const fieldOr = <A>(schema: Schema.Schema<A>, value: unknown, fallback: A): A =>
   Schema.is(schema)(value) ? value : fallback;
 
+// [fork] H3 Theme only when no id is stored
+const decodeThemeId = (value: unknown): ThemeId =>
+  value === undefined ? INITIAL_MOBILE_THEME_ID : fieldOr(ThemeId, value, DEFAULT_MOBILE_THEME_ID);
+// [/fork]
+
 function decodeNavigationTabs(value: unknown): ReadonlyArray<NavigationTab> {
   if (!Array.isArray(value)) return [];
   return value.filter(Schema.is(NavigationTabSchema));
@@ -366,8 +380,10 @@ export function decodePreferences(raw: string | undefined): Preferences {
   return {
     language: fieldOr(Schema.String, record.language, DEFAULT_PREFERENCES.language),
     theme: fieldOr(ThemePreference, record.theme, DEFAULT_PREFERENCES.theme),
-    lightThemeId: fieldOr(ThemeId, record.lightThemeId, DEFAULT_PREFERENCES.lightThemeId),
-    darkThemeId: fieldOr(ThemeId, record.darkThemeId, DEFAULT_PREFERENCES.darkThemeId),
+    // [fork] H3 Theme only when no id is stored; unknown ids keep the stock fallback
+    lightThemeId: decodeThemeId(record.lightThemeId),
+    darkThemeId: decodeThemeId(record.darkThemeId),
+    // [/fork]
     toolCallVisibility: fieldOr(
       ToolCallVisibility,
       record.toolCallVisibility,
