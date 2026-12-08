@@ -164,6 +164,29 @@ const H3_CSS = `:root {
   margin-inline-start: auto;
 }
 
+/* Author Names sit in a column left of the message, so every message's text starts at one edge.
+   A follow-up row's name stays hidden and out of flow, which leaves its column empty. */
+[data-timeline-row-kind] > :has(> [data-author-name]) {
+  display: grid;
+  grid-template-columns: 12ch minmax(0, 1fr);
+  column-gap: 0.75rem;
+}
+[data-timeline-row-kind] > :has(> [data-author-name]) > * {
+  grid-column: 2;
+  align-self: baseline;
+}
+[data-timeline-row-kind] > :has(> [data-author-name]) > [data-author-name]:not([data-author-follow-up]) {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: stretch;
+  max-width: none;
+  margin: 0;
+  text-align: end;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 [data-timeline-row-kind="message"],
 [data-timeline-row-kind="assistant-meta"],
 [data-timeline-row-kind="proposed-plan"],
