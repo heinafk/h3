@@ -18,6 +18,22 @@ describe("decodePreferences", () => {
     expect(decodePreferences("[1,2]")).toEqual(DEFAULT_PREFERENCES);
   });
 
+  // [fork] H3 Theme is the mobile default
+  it("opens in the H3 Theme when no theme id is stored and keeps stored ids", () => {
+    expect(decodePreferences(undefined)).toMatchObject({ lightThemeId: "h3", darkThemeId: "h3" });
+    expect(decodePreferences(JSON.stringify({ theme: "dark" }))).toMatchObject({
+      lightThemeId: "h3",
+      darkThemeId: "h3",
+    });
+    expect(
+      decodePreferences(JSON.stringify({ lightThemeId: "t3-code", darkThemeId: "grove" })),
+    ).toMatchObject({ lightThemeId: "t3-code", darkThemeId: "grove" });
+    expect(
+      decodePreferences(JSON.stringify({ lightThemeId: "missing", darkThemeId: 42 })),
+    ).toMatchObject({ lightThemeId: "t3-code", darkThemeId: "t3-code" });
+  });
+  // [/fork]
+
   it("keeps valid fields and defaults invalid ones", () => {
     expect(
       decodePreferences(
