@@ -22726,5 +22726,9 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Elementos de navegación: ", ["enabled"], " de ", ["total"], " activados"]
+  "4ffc7bec32e0b867": ["Elementos de navegación: ", ["enabled"], " de ", ["total"], " activados"],
+  "7b8265f346872820": "Muestra en el chat quién escribió cada mensaje.",
+  "b75b71f8fd42655d": "Restablecer los nombres de autor a su valor predeterminado",
+  "044e446799fdbae3": "Nombres de autor",
+  "257c9d2033a82e1c": "remitente quién escribió mensaje chat git nombre proveedor etiqueta autor"
 }

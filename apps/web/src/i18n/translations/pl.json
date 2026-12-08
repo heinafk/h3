@@ -24363,5 +24363,9 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Elementy nawigacji: włączone ", ["enabled"], " z ", ["total"]]
+  "4ffc7bec32e0b867": ["Elementy nawigacji: włączone ", ["enabled"], " z ", ["total"]],
+  "7b8265f346872820": "Pokazuje na czacie, kto napisał każdą wiadomość.",
+  "b75b71f8fd42655d": "Przywróć domyślne nazwy autorów",
+  "044e446799fdbae3": "Nazwy autorów",
+  "257c9d2033a82e1c": "nadawca kto napisał wiadomość czat git nazwa dostawca etykieta autor"
 }

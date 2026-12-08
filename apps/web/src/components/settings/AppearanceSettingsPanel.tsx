@@ -39,6 +39,7 @@ import { PanelAnimationsPreview } from "./PanelAnimationsPreview";
 import { TypographySection } from "./TypographySettings";
 import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 import { SidebarRowLayoutRow } from "./SidebarRowLayoutRow";
+import { AuthorNamesSettingRow } from "../../h3/AuthorNamesSettingRow"; // [fork] H3 Author Names
 
 const ENVIRONMENT_IDENTIFICATION_LABELS: Record<EnvironmentIdentificationMode, string> = {
   artwork: msg("Artwork"),
@@ -402,6 +403,9 @@ export function AppearanceSettingsPanel() {
             />
           }
         />
+        {/* [fork] H3 Author Names */}
+        <AuthorNamesSettingRow />
+        {/* [/fork] */}
         <AdvancedSettings
           targetIds={[
             searchableSetting("panel-animations").id,

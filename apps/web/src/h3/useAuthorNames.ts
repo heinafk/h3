@@ -1,8 +1,10 @@
-// H3 Author Names: the timeline's AuthorNamesContext for one thread.
+// H3 Author Names: the timeline's AuthorNamesContext for one thread, or none when the device's
+// Author Names toggle is off.
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, RunId } from "@t3tools/contracts";
 import { useState } from "react";
 
+import { useClientSettings } from "../hooks/useSettings";
 import { brandProviderInstanceEntries, deriveProviderInstanceEntries } from "../providerInstances";
 import { serverEnvironment } from "../state/server";
 import { agentLabelsByRun, type AuthorNamesContext } from "./authorNames";
@@ -16,7 +18,8 @@ export function useAuthorNames(input: {
   readonly runs: ReadonlyArray<{ readonly id: RunId; readonly providerInstanceId: string }>;
   /** Only from the guest page; see `AuthorNamesContext.guestMode`. */
   readonly guestMode?: AuthorNamesContext["guestMode"] | undefined;
-}): AuthorNamesContext {
+}): AuthorNamesContext | undefined {
+  const enabled = useClientSettings((settings) => settings.authorNamesEnabled);
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(input.environmentId));
   const providerLabels = useAtomValue(
     serverEnvironment.providersValueAtom(input.environmentId),
@@ -35,7 +38,7 @@ export function useAuthorNames(input: {
     readonly signature: string;
     readonly value: AuthorNamesContext;
   } | null>(null);
-  if (state?.signature === signature) return state.value;
+  if (state?.signature === signature) return enabled ? state.value : undefined;
   const labelByInstanceId = new Map(
     providerLabels
       .split("\n")
@@ -51,5 +54,5 @@ export function useAuthorNames(input: {
     ...(guestMode ? { guestMode } : {}),
   };
   setState({ signature, value });
-  return value;
+  return enabled ? value : undefined;
 }
