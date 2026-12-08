@@ -207,4 +207,22 @@ describe("mobile themes", () => {
       dark: "grove",
     });
   });
+
+  // [fork] H3 Theme is the mobile default
+  it("opens in the H3 Theme when no theme id is stored and keeps stored ids", () => {
+    expect(resolveMobileThemeIds({})).toEqual({ light: "h3", dark: "h3" });
+    expect(resolveMobileThemeIds({ themeId: "t3-code" })).toEqual({
+      light: "t3-code",
+      dark: "t3-code",
+    });
+    expect(resolveMobileThemeIds({ lightThemeId: "t3-code", darkThemeId: "grove" })).toEqual({
+      light: "t3-code",
+      dark: "grove",
+    });
+    expect(resolveMobileThemeIds({ themeId: "missing" })).toEqual({
+      light: "t3-code",
+      dark: "t3-code",
+    });
+  });
+  // [/fork]
 });
