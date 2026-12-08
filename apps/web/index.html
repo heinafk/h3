@@ -122,6 +122,22 @@
               chrome: "oklch(0.225975 0.031062 293.741)",
             },
           },
+          // [fork] H3 Theme
+          h3: {
+            light: {
+              background: "#ffffff",
+              foreground: "#23272a",
+              accent: "#5865f2",
+              chrome: "#ffffff",
+            },
+            dark: {
+              background: "#23272a",
+              foreground: "#f6f6f6",
+              accent: "#5865f2",
+              chrome: "#23272a",
+            },
+          },
+          // [/fork]
         };
         const BUILT_IN_THEME_MODES = Object.fromEntries(
           Object.entries(BUILT_IN_THEME_PALETTES).map(([id, palettes]) => [
@@ -138,6 +154,7 @@
           "ocean",
           "ember",
           "iris",
+          "h3", // [fork] H3 Theme
           "t3-chat-dark",
           "t3-grove",
           "t3-ocean",
@@ -248,7 +265,11 @@
             themeModes !== null;
           const theme = isKnownTheme && storedTheme ? storedTheme : "system";
           const isThemed = isKnownTheme && themeModes !== null;
-          const baseAppearance = customTheme ? customTheme.appearance : "light";
+          const baseAppearance = customTheme
+            ? customTheme.appearance
+            : themeId === "h3" // [fork] H3 Theme is dark-first
+              ? "dark"
+              : "light";
           const systemMode = prefersDark ? "dark" : "light";
           const storedAppearanceMode = window.localStorage.getItem(
             THEME_APPEARANCE_MODE_STORAGE_KEY,
