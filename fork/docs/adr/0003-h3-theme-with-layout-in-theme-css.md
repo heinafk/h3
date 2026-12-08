@@ -1,6 +1,6 @@
 # 0003. H3 Theme with its layout in theme CSS
 
-- Status: accepted
+- Status: accepted; layout decision superseded by [0004](0004-author-names-in-every-theme.md)
 - Date: 2026-12-08
 
 ## Context
@@ -25,4 +25,4 @@ H3 wants its own look on every surface: a dark-first indigo-and-charcoal palette
 
 - If Upstream renames or drops a stable theme CSS hook, the H3 layout quietly degrades. Upstream's hook test should catch that on a Sync.
 - Reserving `h3` hides a custom theme saved earlier with that id (one named "H3"), and the server stops publishing one. The stored copy is kept, not deleted, and a saved `h3` choice now opens the H3 Theme. Upstream reserved its later built-ins the same way, and renaming such themes on load would cost more than the risk is worth.
-- Wanting the H3 colors with bubbles, a flat mobile chat, or names and avatars on messages means building a real feature. It would replace this ADR's layout decision.
+- Wanting the H3 colors with bubbles or a flat mobile chat means building a real feature. Author Names on messages became one in [0004](0004-author-names-in-every-theme.md).
