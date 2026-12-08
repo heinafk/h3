@@ -27,12 +27,20 @@ export interface AuthorNamesContext {
   readonly agentLabelByRunId: ReadonlyMap<RunId, string>;
   /** For agent messages whose run has no known label; "Agent" when absent. */
   readonly fallbackAgentLabel?: string;
+  /**
+   * Set only by the guest page, never inferred from the environment id, which the linked-thread
+   * pane shares. The owner shows as "private", and an agent without a run label is named after
+   * the shared view's model driver, since guests get no provider snapshots.
+   */
+  readonly guestMode?: { readonly modelDriver: ProviderDriverKind | null };
 }
 
 type Author = Omit<RowAuthor, "startsRun">;
 
 function fallbackAgentName(context: AuthorNamesContext, resolve: MessageResolver): string {
+  const guestDriver = context.guestMode?.modelDriver;
   return (
+    (guestDriver ? PROVIDER_DISPLAY_NAMES[guestDriver] : undefined) ??
     context.fallbackAgentLabel ??
     resolve(msg({ context: "sender of a message from another agent" })`Agent`)
   );
@@ -60,8 +68,10 @@ function resolveAuthor(
     case null:
       return {
         kind: "user",
-        name:
-          context.userName ?? resolve(msg({ context: "author of the user's own message" })`You`),
+        name: context.guestMode
+          ? resolve(msg({ context: "the thread owner's name, hidden from guests" })`private`)
+          : (context.userName ??
+            resolve(msg({ context: "author of the user's own message" })`You`)),
       };
     case "t3code":
       return { kind: "agent", name: APP_BASE_NAME };

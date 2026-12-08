@@ -18,6 +18,7 @@ import { useTheme } from "~/hooks/useTheme";
 import { deriveActiveWorkStartedAt, derivePhase } from "~/session-logic";
 import type { ChatFileAttachment } from "~/types";
 
+import type { AuthorNamesContext } from "../../h3/authorNames"; // [fork] H3 Author Names
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { MessagesTimeline, type MessagesTimelineHistoryControls } from "./MessagesTimeline";
 import { ScrollToEndButton } from "./TimelineOverlays";
@@ -52,6 +53,7 @@ export function ReadOnlyThreadTimeline(props: {
   readonly onFileOpen: (file: ChatFileAttachment) => void;
   readonly renderHtmlRender: (row: Extract<TimelineRow, { kind: "html-render" }>) => ReactNode;
   readonly renderFooter?: (items: ReadonlyArray<OrchestrationV2ProjectedTurnItem>) => ReactNode;
+  readonly guestMode?: AuthorNamesContext["guestMode"]; // [fork] H3 Author Names: set only by the guest page
   /** What stands below the timeline, where the composer would. */
   readonly children: (controls: { readonly scrollToEnd: () => void }) => ReactNode;
 }) {
@@ -130,6 +132,7 @@ export function ReadOnlyThreadTimeline(props: {
             onViewportAttach={follow.attachTimelineViewport}
             onFooterGrow={follow.onTimelineFooterGrowStable}
             footer={props.renderFooter?.(items) ?? null}
+            guestMode={props.guestMode} // [fork] H3 Author Names
           />
         </SideThreadsOpenContext>
         {follow.showScrollToBottom ? (
