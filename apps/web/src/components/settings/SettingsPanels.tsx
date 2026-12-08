@@ -57,6 +57,7 @@ import { TraitsPicker } from "../chat/TraitsPicker";
 import { isElectron } from "../../env";
 import { buildHostedChannelSelectionUrl, type HostedAppChannel } from "../../hostedPairing";
 import {
+  INITIAL_THEME, // [fork] H3 Theme is the default to restore
   readAppearanceModePreference,
   readThemeHalves,
   readThemePreference,
@@ -511,7 +512,7 @@ export function useSettingsRestore(onRestored?: () => void) {
 
   const changedSettingLabels = [
     ...(hiddenNavigationEntries.length > 0 ? [gt`Navigation entries`] : []),
-    ...(theme !== "system" ? [gt`Theme`] : []),
+    ...(theme !== INITIAL_THEME ? [gt`Theme`] : []), // [fork] H3 Theme default
     ...(!followSystem ? [gt`Follow system`] : []),
     ...(themeHalves !== null ? [gt`Theme mix`] : []),
     ...(settings.appearanceContrast !== DEFAULT_UNIFIED_SETTINGS.appearanceContrast
@@ -690,7 +691,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       previousTheme = readThemePreference();
     } catch {}
     const liveHalves = readThemeHalves();
-    const needsThemeReset = previousTheme !== "system";
+    const needsThemeReset = previousTheme !== INITIAL_THEME; // [fork] H3 Theme default
     const needsMixReset = liveHalves !== null;
     const needsFollowSystemReset = readAppearanceModePreference(previousTheme) !== "system";
     const notifyThemeRestoreFailure = () => {
@@ -709,10 +710,12 @@ export function useSettingsRestore(onRestored?: () => void) {
       if (previousHalves?.light) setThemeHalf("light", previousHalves.light);
       if (previousHalves?.dark) setThemeHalf("dark", previousHalves.dark);
     };
-    if (needsThemeReset && !setTheme("system")) {
+    // [fork] H3 Theme default
+    if (needsThemeReset && !setTheme(INITIAL_THEME)) {
       notifyThemeRestoreFailure();
       return;
     }
+    // [/fork]
     if (needsMixReset && !clearThemeHalves()) {
       rollbackThemeState();
       notifyThemeRestoreFailure();

@@ -1,6 +1,7 @@
 import { epubPreviewRequest } from "@t3tools/shared/filePreview";
 import { T } from "gt-react";
 import { createRoot } from "react-dom/client";
+import "@fontsource-variable/figtree"; // [fork] H3 default interface font
 import "@fontsource-variable/inter";
 import "./index.css";
 import OfficeViewer from "./components/files/OfficeViewer";

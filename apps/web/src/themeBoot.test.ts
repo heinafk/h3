@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { H3_THEME } from "@t3tools/shared/themePalettes"; // [fork] H3 Theme
+import { readAppearanceModePreference, readThemePreference } from "./hooks/useTheme"; // [fork] H3 Theme
 import indexHtml from "../index.html?raw";
 import {
   CUSTOM_THEMES_STORAGE_KEY,
@@ -192,6 +194,13 @@ describe("index.html boot script", () => {
       storage: { [THEME_STORAGE_KEY]: "dark" },
       prefersDark: false,
     },
+    // [fork] H3 Theme
+    {
+      name: "the dark-first H3 Theme without an appearance mode stays dark on a light OS",
+      storage: { [THEME_STORAGE_KEY]: "h3" },
+      prefersDark: false,
+    },
+    // [/fork]
   ];
 
   it.each(parityCases)("matches the runtime appearance: $name", ({ storage, prefersDark }) => {
@@ -200,8 +209,15 @@ describe("index.html boot script", () => {
   });
 
   it("keeps every built-in boot splash in sync with the real palettes", () => {
-    for (const theme of [T3_CHAT_THEME, GROVE_THEME, OCEAN_THEME, EMBER_THEME, IRIS_THEME]) {
-      expect(theme.appearance).toBe("light");
+    for (const theme of [
+      T3_CHAT_THEME,
+      GROVE_THEME,
+      OCEAN_THEME,
+      EMBER_THEME,
+      IRIS_THEME,
+      H3_THEME, // [fork] H3 Theme
+    ]) {
+      if (theme !== H3_THEME) expect(theme.appearance).toBe("light"); // [fork] H3 is dark-first
       for (const mode of ["light", "dark"] as const) {
         const colors = getThemeColorsForMode(theme, mode);
         expect(colors).not.toBeNull();
@@ -223,3 +239,66 @@ describe("index.html boot script", () => {
     }
   });
 });
+
+// [fork] H3 Theme is the initial theme
+describe("initial H3 Theme", () => {
+  function runtimePreference(storage: Record<string, string>, prefersDark: boolean) {
+    vi.stubGlobal("window", {
+      localStorage: { getItem: (key: string) => storage[key] ?? null },
+      matchMedia: () => ({ matches: prefersDark }),
+    });
+    invalidateCustomThemes();
+    try {
+      const theme = readThemePreference();
+      const appearanceMode = readAppearanceModePreference(theme);
+      const appearance = resolveThemeAppearance(
+        theme,
+        prefersDark,
+        appearanceMode === "system",
+        appearanceMode,
+      );
+      return { theme, appearance };
+    } finally {
+      vi.unstubAllGlobals();
+      invalidateCustomThemes();
+    }
+  }
+
+  it.each([false, true])(
+    "empty storage paints the H3 Theme following the OS (dark: %s)",
+    (prefersDark) => {
+      const mode = prefersDark ? "dark" : "light";
+      const colors = getThemeColorsForMode(H3_THEME, mode)!;
+      expect(runtimePreference({}, prefersDark)).toEqual({ theme: "h3", appearance: mode });
+      const boot = runBootScript({ storage: {}, prefersDark });
+      expect(boot.themeId).toBe("h3");
+      expect(boot.isDark).toBe(prefersDark);
+      expect(boot.bootVariables["--boot-background"]).toBe(colors.canvas);
+      expect(boot.backgroundColor).toBe(colors.chrome);
+    },
+  );
+
+  it.each(["system", "light", "dark"])("a stored %s preference keeps the stock theme", (stored) => {
+    for (const prefersDark of [false, true]) {
+      const storage = { [THEME_STORAGE_KEY]: stored };
+      expect(runtimePreference(storage, prefersDark).theme).toBe(stored);
+      expect(runBootScript({ storage, prefersDark }).themeId).toBeUndefined();
+    }
+  });
+
+  it.each([
+    { name: "built-in", storage: { [THEME_STORAGE_KEY]: "grove" }, themeId: "grove" },
+    {
+      name: "custom",
+      storage: {
+        [THEME_STORAGE_KEY]: "aurora",
+        [CUSTOM_THEMES_STORAGE_KEY]: JSON.stringify([AURORA_DUAL]),
+      },
+      themeId: "aurora",
+    },
+  ])("a stored $name theme id is unchanged", ({ storage, themeId }) => {
+    expect(runtimePreference(storage, true).theme).toBe(themeId);
+    expect(runBootScript({ storage, prefersDark: true }).themeId).toBe(themeId);
+  });
+});
+// [/fork]
