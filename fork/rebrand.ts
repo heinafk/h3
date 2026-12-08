@@ -18,7 +18,14 @@ type Rule =
   | { kind: "swap"; file: string; source: string }
   // Replaces `from` with `to` on every line of each file that --check would report (so comments
   // and allowlisted lines stay Upstream's). A file with neither is reported as TARGET NOT FOUND.
-  | { kind: "rename"; files: readonly string[]; from: string; to: string }
+  // `before` renames run first on those lines, e.g. the English article ("a T3 Code" is "an H3").
+  | {
+      kind: "rename";
+      files: readonly string[];
+      from: string;
+      to: string;
+      before?: readonly TextRename[];
+    }
   // Locale catalogs in `dir` are keyed by a hash of the English source (gt), so renaming a source
   // string changes its key. Moves each old key to its new key in every `*.json` and applies
   // `renames` in order to that entry only, so translations survive. Keys come from
@@ -30,11 +37,14 @@ type Rule =
       keys: Readonly<Record<string, string>>;
     };
 
-// One text change inside the renamed catalog entries. `locales` (catalog file names without
-// `.json`) limits it to those catalogs, e.g. English grammar that other languages don't share.
-interface CatalogRename {
+interface TextRename {
   readonly from: string;
   readonly to: string;
+}
+
+// One text change inside the renamed catalog entries. `locales` (catalog file names without
+// `.json`) limits it to those catalogs, e.g. English grammar that other languages don't share.
+interface CatalogRename extends TextRename {
   readonly locales?: readonly string[];
 }
 
@@ -298,12 +308,15 @@ const CATALOG_RENAMES: readonly CatalogRename[] = [
   { from: "T3-Code", to: "H3", locales: ["de"] },
 ];
 
+const ENGLISH_RENAMES = CATALOG_RENAMES.filter((rename) => rename.locales?.includes("en") ?? true);
+
+// The English article renames, which the source rename rules apply before the name (`before`), so
+// sources, the English catalog, its keys and test expectations all say "an H3".
+const ENGLISH_ARTICLE_RENAMES = ENGLISH_RENAMES.filter((rename) => rename.locales !== undefined);
+
 // English text renamed the way the sources and the English catalog are.
 export function renameEnglish(text: string): string {
-  return CATALOG_RENAMES.filter((rename) => rename.locales?.includes("en") ?? true).reduce(
-    (renamed, rename) => renameText(renamed, rename.from, rename.to),
-    text,
-  );
+  return ENGLISH_RENAMES.reduce((renamed, { from, to }) => renameText(renamed, from, to), text);
 }
 
 // Locale catalogs whose keys change with the renamed strings (see the catalog rule kind). The
@@ -807,35 +820,40 @@ export const RULES: readonly Rule[] = [
     from: '"Created in [T3 Code](https://t3.codes).",',
     to: `"Created in [H3](${H3_REPOSITORY_URL}).",`,
   },
-  // "a T3 Code" is "an H3": these rename the article first, in the files where Upstream has it.
   {
     kind: "rename",
-    from: "a T3 Code",
-    to: "an H3",
-    files: [
-      "apps/web/src/components/CommandPalette.tsx",
-      "apps/web/src/components/workflows/WorkflowsPage.tsx",
-      "apps/desktop/src/backend/DesktopHomeOwner.ts",
-      "packages/shared/src/managedPolicyFile.ts",
-      "apps/server/src/peer/PeerLinks.ts",
-      "apps/server/src/peer/PeerThreadRelay.ts",
-    ],
+    from: "T3 Code",
+    to: "H3",
+    before: ENGLISH_ARTICLE_RENAMES,
+    files: WEB_RENAMED_FILES,
   },
   {
     kind: "rename",
-    from: "A T3 Code",
-    to: "An H3",
-    files: ["apps/server/src/serverOwnership.ts"],
+    from: "T3 Code",
+    to: "H3",
+    before: ENGLISH_ARTICLE_RENAMES,
+    files: DESKTOP_RENAMED_FILES,
   },
-  { kind: "rename", from: "T3 Code", to: "H3", files: WEB_RENAMED_FILES },
-  { kind: "rename", from: "T3 Code", to: "H3", files: DESKTOP_RENAMED_FILES },
-  { kind: "rename", from: "T3 Code", to: "H3", files: CLIENT_PACKAGE_RENAMED_FILES },
-  { kind: "rename", from: "T3 Code", to: "H3", files: SERVER_RENAMED_FILES },
+  {
+    kind: "rename",
+    from: "T3 Code",
+    to: "H3",
+    before: ENGLISH_ARTICLE_RENAMES,
+    files: CLIENT_PACKAGE_RENAMED_FILES,
+  },
+  {
+    kind: "rename",
+    from: "T3 Code",
+    to: "H3",
+    before: ENGLISH_ARTICLE_RENAMES,
+    files: SERVER_RENAMED_FILES,
+  },
   // The OpenCode replay fixture records the session title the server sends.
   {
     kind: "rename",
     from: "T3 Code",
     to: "H3",
+    before: ENGLISH_ARTICLE_RENAMES,
     files: ["apps/server/src/textGeneration/OpenCode2TextGeneration.fixture.ts"],
   },
   ...CATALOG_RULES,
@@ -1255,7 +1273,12 @@ function planRule(
       const renamed = content
         .split("\n")
         .map((line) =>
-          isBrandingLine(file, line, rule.from) ? renameText(line, rule.from, rule.to) : line,
+          isBrandingLine(file, line, rule.from)
+            ? [...(rule.before ?? []), rule].reduce(
+                (renamed, { from, to }) => renameText(renamed, from, to),
+                line,
+              )
+            : line,
         )
         .join("\n");
       if (renamed !== content) {

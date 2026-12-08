@@ -216,6 +216,23 @@ NodeTest.describe("rebrand", () => {
     NodeAssert.match(read(root, "apps/web/src/branding.ts"), /\?\? "H3"; \/\/ \[fork\]/);
   });
 
+  NodeTest.it("writes 'an H3' for 'a T3 Code' in any file the real rules rename", (t) => {
+    // A renamed server file where Upstream has no "a T3 Code" today: a future Sync may add one,
+    // and the catalog keys and test expectations (renameEnglish) already expect "an H3".
+    const file = "packages/provider-pi/src/server/status.ts";
+    const root = makeTree(t, {
+      ...UPSTREAM_FILES,
+      [file]: 'export const a = "Start a T3 Code server. A T3 Code thread runs here.";\n',
+    });
+
+    NodeChildProcess.spawnSync(process.execPath, [SCRIPT, root], { encoding: "utf8" });
+
+    NodeAssert.equal(
+      read(root, file),
+      'export const a = "Start an H3 server. An H3 thread runs here.";\n',
+    );
+  });
+
   NodeTest.it("changes nothing when applied a second time", (t) => {
     const root = makeTree(t, UPSTREAM_FILES);
     rebrand(root);
@@ -509,11 +526,11 @@ NodeTest.describe("rebrand", () => {
 
   NodeTest.it("writes 'an H3' where Upstream wrote 'a T3 Code', and only there", (t) => {
     const files = ["apps/web/src/Palette.tsx"];
-    const rules = [
-      { kind: "rename", from: "a T3 Code", to: "an H3", files },
-      { kind: "rename", from: "A T3 Code", to: "An H3", files },
-      { kind: "rename", from: "T3 Code", to: "H3", files },
+    const before = [
+      { from: "a T3 Code", to: "an H3" },
+      { from: "A T3 Code", to: "An H3" },
     ];
+    const rules = [{ kind: "rename", from: "T3 Code", to: "H3", before, files }];
     const root = makeTree(
       t,
       {
