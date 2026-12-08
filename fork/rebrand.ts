@@ -886,6 +886,13 @@ export const RULES: readonly Rule[] = [
     from: '"productName": "T3 Code (Beta)"',
     to: '"productName": "H3"',
   },
+  // #17: Figtree is the default interface font; a Sync's install then updates the lockfile.
+  {
+    kind: "replace",
+    file: "apps/web/package.json",
+    from: '"@fontsource-variable/inter": "^5.3.0",',
+    to: '"@fontsource-variable/figtree": "^5.3.1",\n    "@fontsource-variable/inter": "^5.3.0",',
+  },
   // t3.codes download and mobile pages: H3 has neither, so they point at H3's repository.
   {
     kind: "replace",
