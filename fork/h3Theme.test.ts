@@ -1,5 +1,6 @@
 import * as NodeAssert from "node:assert/strict";
 import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
 import * as NodeTest from "node:test";
 
 import { getGeneratedUniwindThemeOutputs } from "../apps/mobile/scripts/generate-uniwind-themes.mts";
@@ -26,6 +27,44 @@ const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}
       .filter((property) => property !== ""),
   }),
 );
+
+const ROOT = NodePath.join(import.meta.dirname, "..");
+const webSources = NodeFS.globSync("apps/web/src/**/*.{css,ts,tsx}", { cwd: ROOT })
+  .filter((file) => !/\.test\.tsx?$/.test(file))
+  .map((file) => ({ file, text: NodeFS.readFileSync(NodePath.join(ROOT, file), "utf8") }));
+
+const readsVariable = (text: string, name: string) =>
+  new RegExp(`(?:var\\(|\\()\\s*${name}(?![\\w-])`).test(text);
+
+// A variable read only where `:root` or a non-inline `@theme` defines another variable is
+// computed once at the root, so setting it on an element below changes nothing.
+const readsPerElement = (name: string) =>
+  webSources.some(({ file, text }) => {
+    if (!file.endsWith(".css")) return readsVariable(text, name);
+    const css = text.replace(/\/\*[\s\S]*?\*\//g, "");
+    const blocks: string[] = [];
+    let start = 0;
+    let found = false;
+    const check = (declaration: string) => {
+      if (found || !readsVariable(declaration, name)) return;
+      const atRoot =
+        declaration.trim().startsWith("--") &&
+        blocks.some(
+          (header) =>
+            /^@theme(?!\s+inline)\b/.test(header) ||
+            header.split(",").every((selector) => selector.trim().startsWith(":root")),
+        );
+      found = !atRoot;
+    };
+    for (let index = 0; index < css.length; index++) {
+      const char = css[index];
+      if (char === "{") blocks.push(css.slice(start, index).trim());
+      if (char === "}" || char === ";") check(css.slice(start, index));
+      if (char === "}") blocks.pop();
+      if (char === "{" || char === "}" || char === ";") start = index + 1;
+    }
+    return found;
+  });
 
 NodeTest.describe("H3 Theme", () => {
   NodeTest.it("is a built-in theme with a reserved id", () => {
@@ -79,6 +118,22 @@ NodeTest.describe("H3 Theme", () => {
     NodeAssert.ok(bubbleProperties.includes("--message-surface"));
     for (const property of bubbleProperties) {
       NodeAssert.doesNotMatch(property, /^(background|border(?!-radius)|padding)/, property);
+    }
+  });
+
+  NodeTest.it("sets variables on elements only where the web app reads them per element", () => {
+    const elementVariables = new Set(
+      rules
+        .filter((rule) => !rule.selectors.every((selector) => selector === ":root"))
+        .flatMap((rule) => rule.properties)
+        .filter((property) => property.startsWith("--")),
+    );
+    NodeAssert.ok(elementVariables.size > 0);
+    for (const name of elementVariables) {
+      NodeAssert.ok(
+        readsPerElement(name),
+        `${name} is only read at :root, so setting it does nothing`,
+      );
     }
   });
 

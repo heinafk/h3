@@ -174,7 +174,8 @@ const H3_CSS = `:root {
   padding-block: 0;
 }
 [data-chat-header] {
-  --workspace-gutter: 0.75rem;
+  --workspace-gutter-start: calc(env(safe-area-inset-left) + 0.5rem);
+  --workspace-gutter-end: calc(env(safe-area-inset-right) + 0.5rem);
 }
 .composer-tiptap {
   min-height: calc(1lh + 0.5rem);
