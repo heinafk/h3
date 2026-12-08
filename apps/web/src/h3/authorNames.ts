@@ -1,7 +1,13 @@
 // H3 Author Names (fork/docs/adr/0004-author-names-in-every-theme.md): who wrote each message
 // row, and whether it starts a run of rows by the same Author.
 import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
-import { PROVIDER_DISPLAY_NAMES, type ProviderDriverKind, type RunId } from "@t3tools/contracts";
+import {
+  defaultInstanceIdForDriver,
+  PROVIDER_DISPLAY_NAMES,
+  ProviderDriverKind,
+  type ProviderInstanceId,
+  type RunId,
+} from "@t3tools/contracts";
 import { msg } from "gt-react";
 
 import { APP_BASE_NAME } from "../branding";
@@ -55,11 +61,12 @@ function agentAuthor(
   return { kind: "agent", name: label ?? fallbackAgentName(context, resolve) };
 }
 
+/** Null for a row that names itself: an automation, or another agent's folded message. */
 function resolveAuthor(
   message: ChatMessage,
   context: AuthorNamesContext,
   resolve: MessageResolver = m,
-): Author {
+): Author | null {
   if (message.role !== "user") return agentAuthor(message.runId, context, resolve);
   const presentation = resolveUserMessagePresentation(message);
   switch (presentation.attribution) {
@@ -76,18 +83,15 @@ function resolveAuthor(
     case "t3code":
       return { kind: "agent", name: APP_BASE_NAME };
     case "automation":
-      return { kind: "agent", name: resolve(msg("Automation")) };
     case "agent":
-      return {
-        kind: "agent",
-        name: message.linkedSender?.title.trim() || fallbackAgentName(context, resolve),
-      };
+      return null;
   }
 }
 
 /**
  * Gives every message row, and every message an agent sent the user, its Author. A run continues
- * until the Author changes; rows of other kinds never end it.
+ * until the Author changes; rows of other kinds never end it. A row that names itself gets no
+ * Author and ends the run, so the next message shows its name.
  */
 export function withAuthors(
   rows: MessagesTimelineRow[],
@@ -108,6 +112,10 @@ export function withAuthors(
       row.kind === "message"
         ? resolveAuthor(row.message, context, resolve)
         : agentAuthor(sentRunIds.get(row.id) ?? null, context, resolve);
+    if (author === null) {
+      previousKey = null;
+      return row;
+    }
     const key = `${author.kind}\0${author.name}`;
     const startsRun = key !== previousKey;
     previousKey = key;
@@ -120,18 +128,26 @@ export function withAuthors(
  * is a driver's default one (a view without provider snapshots, such as a linked thread).
  */
 export function agentLabelsByRun(
-  runs: ReadonlyArray<{ readonly id: RunId; readonly providerInstanceId: string }>,
-  labelByInstanceId: ReadonlyMap<string, string>,
+  runs: ReadonlyArray<{ readonly id: RunId; readonly providerInstanceId: ProviderInstanceId }>,
+  labelByInstanceId: ReadonlyMap<ProviderInstanceId, string>,
 ): ReadonlyMap<RunId, string> {
   const labels = new Map<RunId, string>();
   for (const run of runs) {
     const label =
       labelByInstanceId.get(run.providerInstanceId) ??
-      PROVIDER_DISPLAY_NAMES[run.providerInstanceId as ProviderDriverKind];
+      DRIVER_LABEL_BY_DEFAULT_INSTANCE.get(run.providerInstanceId);
     if (label !== undefined) labels.set(run.id, label);
   }
   return labels;
 }
+
+const DRIVER_LABEL_BY_DEFAULT_INSTANCE: ReadonlyMap<ProviderInstanceId, string> = new Map(
+  Object.entries(PROVIDER_DISPLAY_NAMES).flatMap(([driver, label]) =>
+    label === undefined
+      ? []
+      : [[defaultInstanceIdForDriver(ProviderDriverKind.make(driver)), label] as const],
+  ),
+);
 
 export function sameRowAuthor(a: RowAuthor | undefined, b: RowAuthor | undefined): boolean {
   return a?.kind === b?.kind && a?.name === b?.name && a?.startsRun === b?.startsRun;

@@ -3,7 +3,18 @@ import { useGT } from "gt-react";
 
 import { cn } from "~/lib/utils";
 
+import { APP_BASE_NAME } from "../branding";
+import { MessageAuthorHeading } from "../components/chat/TimelineRowParts";
 import type { RowAuthor } from "./authorNames";
+
+/** An agent row's heading: its Author Name, else the app's screen-reader heading. */
+export function AgentRowHeading({ author }: { readonly author: RowAuthor | undefined }) {
+  return author ? (
+    <AuthorName author={author} side="start" />
+  ) : (
+    <MessageAuthorHeading>{APP_BASE_NAME}</MessageAuthorHeading>
+  );
+}
 
 /**
  * The message's heading. The first row of an Author's run shows it, above the message on the

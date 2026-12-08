@@ -538,15 +538,15 @@ function UnplacedGuestMessage({
 }) {
   // A dismissed message's files are deleted, so only their names remain.
   const served = message.status !== "dismissed";
-  // [fork] H3 Author Names: no `gt`; the guest's name replaced a translated "You"
+  // [fork] H3 Author Names
   // [/fork]
   const m = useMessages();
   const url = (attachment: { readonly id: string }) => guestAttachmentUrl(shareId, attachment.id);
   return (
     <div className="flex flex-col items-end gap-1">
-      {/* [fork] H3 Author Names: the guest's own name, not "You" */}
-      <GuestMessageName name={guestName} />
-      {/* [/fork] */}
+      <GuestMessageName
+        name={guestName} // [fork] H3 Author Names
+      />
       <div
         className={cn(
           BUBBLE,

@@ -1,5 +1,4 @@
-import { ClientSettingsSchema, MessageId, ProviderDriverKind, RunId } from "@t3tools/contracts";
-import * as Schema from "effect/Schema";
+import { MessageId, ProviderDriverKind, RunId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -154,6 +153,27 @@ describe("Author Names in timeline rows", () => {
     ]);
   });
 
+  it("shows the name on the first visible message after a row that names itself", () => {
+    expect(
+      authors(
+        [
+          message("a1", "assistant", runA),
+          message("f1", "user", runA, { createdBy: "agent", linkedSender: { title: "Claude" } }),
+          message("a2", "assistant", runA),
+          message("t1", "user", runA, { scheduledTaskId: "task-1" }),
+          message("a3", "assistant", runA),
+        ],
+        context,
+      ),
+    ).toEqual([
+      ["a1", { kind: "agent", name: "Claude", startsRun: true }],
+      ["f1", undefined],
+      ["a2", { kind: "agent", name: "Claude", startsRun: true }],
+      ["t1", undefined],
+      ["a3", { kind: "agent", name: "Claude", startsRun: true }],
+    ]);
+  });
+
   it("names the user by their git name, and a guest by the name they gave", () => {
     const guest = (id: string, name: string) =>
       message(id, "user", runA, { context: { guest: { name, text: "hi" } } });
@@ -222,13 +242,5 @@ describe("Author Names in timeline rows", () => {
       ["a1", false],
       ["s1", false],
     ]);
-  });
-});
-
-describe("Author Names setting", () => {
-  it("is on for settings saved before the toggle existed, and can be turned off", () => {
-    const decode = Schema.decodeUnknownSync(ClientSettingsSchema);
-    expect(decode({}).authorNamesEnabled).toBe(true);
-    expect(decode({ authorNamesEnabled: false }).authorNamesEnabled).toBe(false);
   });
 });

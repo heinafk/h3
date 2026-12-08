@@ -546,7 +546,6 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
   const userMessage = resolveUserMessagePresentation(row.message);
   // Messages from other agents fold to one line so the user's own messages stay easy to find.
   const folded = userMessage.attribution === "agent";
-  const author = folded ? undefined : row.author; // [fork] H3 Author Names: a folded row names itself
   const [expanded, setExpanded] = useState(false);
   const revealFoldRef = findRevealRef(() => setExpanded(true));
   const senderShell = useQuietThreadShell(folded ? senderRef : null);
@@ -966,8 +965,8 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
       data-user-message-attribution={folded ? "agent" : undefined}
     >
       {/* [fork] H3 Author Names: the Author Name is the row's heading */}
-      {author ? (
-        <AuthorName author={author} side="end" />
+      {row.author ? (
+        <AuthorName author={row.author} side="end" />
       ) : (
         <>
           {userMessage.attribution === "t3code" ? (
@@ -999,7 +998,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
         <div className="flex max-w-[80%] justify-end">
           {/* The heading leads the media so screen readers reach it before the images. */}
           {/* [fork] H3 Author Names */}
-          {author ? null : (
+          {row.author ? null : (
             <MessageAuthorHeading>
               {gt({ context: "author of the user's own message" })`You`}
             </MessageAuthorHeading>
@@ -1023,7 +1022,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
         data-user-message-bubble=""
       >
         {/* Outside the fold so a collapsed message still has a heading to navigate to. */}
-        {mediaAboveText || author ? null : ( // [fork] H3 Author Names
+        {mediaAboveText || row.author ? null : ( // [fork] H3 Author Names
           <MessageAuthorHeading>
             {folded
               ? senderLabel
