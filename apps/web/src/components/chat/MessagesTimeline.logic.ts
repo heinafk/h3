@@ -80,6 +80,12 @@ import { mcpAppReferencesEqual, type McpAppReference } from "@t3tools/shared/mcp
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
 import { m, type MessageResolver } from "../../i18n/messages";
+import {
+  type AuthorNamesContext,
+  type RowAuthor,
+  sameRowAuthor,
+  withAuthors,
+} from "../../h3/authorNames"; // [fork] H3 Author Names
 import { collectToolFilePaths } from "@t3tools/shared/toolActivity";
 import {
   dynamicToolTitle,
@@ -675,6 +681,7 @@ type MessagesTimelineRowContent =
       groupedWithPrevious?: boolean;
       /** Set when the message above is a steer too, so the label shows once. */
       continuesSteer?: boolean;
+      author?: RowAuthor; // [fork] H3 Author Names
     }
   | {
       kind: "assistant-meta";
@@ -710,6 +717,7 @@ type MessagesTimelineRowContent =
       id: string;
       createdAt: string;
       text: string;
+      author?: RowAuthor; // [fork] H3 Author Names
     }
   | {
       kind: "mcp-app";
@@ -1771,6 +1779,7 @@ export function deriveMessagesTimelineRows(
     worktreeSetup?: WorktreeSetupSnapshot | null;
     toolCallVisibility?: ToolCallVisibility;
     revealedMessageId?: MessageId | null;
+    authorNames?: AuthorNamesContext; // [fork] H3 Author Names
   },
   resolve: MessageResolver = m,
 ): MessagesTimelineRow[] {
@@ -2612,7 +2621,9 @@ export function deriveMessagesTimelineRows(
   const result = attachTrailingToolGroupsToAssistant(
     attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
   );
-  return result.map((row, index) => {
+  // [fork] H3 Author Names: withAuthors below returns these rows
+  const rows = result.map((row, index) => {
+    // [/fork]
     if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
       return { ...row, continuesWorkLog: true };
     }
@@ -2625,6 +2636,7 @@ export function deriveMessagesTimelineRows(
     if (!groupedWithNext && !groupedWithPrevious) return row;
     return { ...row, groupedWithNext, groupedWithPrevious, continuesSteer };
   });
+  return withAuthors(rows, timelineEntries, input.authorNames, resolve); // [fork] H3 Author Names
 }
 
 function timelineRowIsOwnUserMessage(
@@ -3037,6 +3049,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
 
     case "sent-message": {
       const bs = b as typeof a;
+      if (!sameRowAuthor(a.author, bs.author)) return false; // [fork] H3 Author Names
       return a.createdAt === bs.createdAt && a.text === bs.text;
     }
 
@@ -3095,6 +3108,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
 
     case "message": {
       const bm = b as typeof a;
+      if (!sameRowAuthor(a.author, bm.author)) return false; // [fork] H3 Author Names
       return (
         a.message === bm.message &&
         a.projectedItem === bm.projectedItem &&
