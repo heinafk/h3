@@ -128,10 +128,64 @@ const H3_LIGHT_COLORS: ThemeColors = {
   terminalScrollbarHover: "#b5bac1",
 };
 
+// Compact, flat, left-aligned chat for web and desktop. Only stable theme CSS hooks, and no
+// font sizes, so Settings -> Appearance keeps control of text size.
+const H3_CSS = `:root {
+  --radius: 0.25rem;
+  --control-radius: 0.25rem;
+}
+
+[data-message-role="user"] > * {
+  align-items: flex-start;
+}
+[data-message-role="user"] > * > * {
+  max-width: 100%;
+  justify-content: flex-start;
+}
+[data-user-message-bubble] {
+  width: 100%;
+  padding-block: 0.375rem;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  border-inline-start: 2px solid var(--app-theme-accent);
+  background-color: color-mix(in srgb, var(--app-theme-accent) 8%, transparent);
+}
+/* Hover actions of grouped messages float past the bubble's start edge, which a full-width row
+   clips. Insets move only that absolute child; the bubble's other children are static. */
+[data-user-message-bubble] > :last-child {
+  inset-inline: auto 0.25rem;
+}
+
+[data-timeline-row-kind="message"],
+[data-timeline-row-kind="assistant-meta"],
+[data-timeline-row-kind="proposed-plan"],
+[data-timeline-row-kind="context-compaction"] {
+  padding-bottom: 0.5rem;
+}
+[data-timeline-row-kind="work"] *,
+[data-timeline-row-kind="work-live"] *,
+[data-timeline-row-kind="work-toggle"] *,
+[data-timeline-row-kind="thinking"] * {
+  min-height: auto;
+  line-height: 1.375;
+}
+
+[data-thread-item] {
+  padding-block: 0;
+}
+[data-chat-header] {
+  --workspace-gutter: 0.75rem;
+}
+.composer-tiptap {
+  min-height: calc(1lh + 0.5rem);
+  line-height: 1.5;
+}
+`;
+
 export const H3_THEME: ThemeDefinition = {
   id: "h3",
   label: "H3",
   appearance: "dark",
   colors: H3_DARK_COLORS,
   variants: { light: H3_LIGHT_COLORS },
+  css: H3_CSS,
 };
