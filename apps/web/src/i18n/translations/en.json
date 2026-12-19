@@ -15748,7 +15748,10 @@
   "3e02b74615e20d82": "Manual setup",
   "5b7e0b03753a21fe": [
     "Turn capture off in H3 to stop it. Remove the shortcut from ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " to free up the keys."
   ],
   "4bf700ad94c0c486": "I've added the shortcut",
@@ -22430,5 +22433,10 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Navigation entries: ", ["enabled"], " of ", ["total"], " on"]
+  "4ffc7bec32e0b867": ["Navigation entries: ", ["enabled"], " of ", ["total"], " on"],
+  "b68f0fb191f4dbc6": "Open Workspace files in a pane above the chat instead of the right panel.",
+  "93f369275ef5d515": "Explorer and File Pane",
+  "2828fa56d22c483b": "File Pane",
+  "6793cda4d291b706": "Close file",
+  "1842b819b7a93910": "files file tree editor pane above chat layout open file workspace"
 }

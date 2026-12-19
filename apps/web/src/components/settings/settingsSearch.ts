@@ -546,6 +546,14 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/general",
     searchTerms: [msg("hide fold running monitoring threads inbox sidebar shelf")],
   },
+  // [fork] H3 Explorer and File Pane layout
+  {
+    id: "explorer-layout",
+    title: msg("Explorer and File Pane"),
+    to: "/settings/general",
+    searchTerms: [msg("files file tree editor pane above chat layout open file workspace")],
+  },
+  // [/fork]
   {
     id: "boring-sidebar",
     title: msg("Boring sidebar (group by project)"),

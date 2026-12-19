@@ -24363,5 +24363,10 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Elementy nawigacji: włączone ", ["enabled"], " z ", ["total"]]
+  "4ffc7bec32e0b867": ["Elementy nawigacji: włączone ", ["enabled"], " z ", ["total"]],
+  "b68f0fb191f4dbc6": "Otwieraj pliki workspace w panelu nad czatem zamiast w prawym panelu.",
+  "93f369275ef5d515": "Eksplorator i panel pliku",
+  "2828fa56d22c483b": "Panel pliku",
+  "6793cda4d291b706": "Zamknij plik",
+  "1842b819b7a93910": "pliki drzewo plików edytor panel nad czatem układ otwórz plik workspace"
 }

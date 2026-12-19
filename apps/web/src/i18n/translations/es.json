@@ -22726,5 +22726,10 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Elementos de navegación: ", ["enabled"], " de ", ["total"], " activados"]
+  "4ffc7bec32e0b867": ["Elementos de navegación: ", ["enabled"], " de ", ["total"], " activados"],
+  "b68f0fb191f4dbc6": "Abre los archivos del workspace en un panel encima del chat en lugar del panel derecho.",
+  "93f369275ef5d515": "Explorador y panel de archivo",
+  "2828fa56d22c483b": "Panel de archivo",
+  "6793cda4d291b706": "Cerrar archivo",
+  "1842b819b7a93910": "archivos árbol de archivos editor panel encima chat diseño abrir archivo workspace"
 }

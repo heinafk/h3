@@ -22583,5 +22583,10 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Navigeringsposter: ", ["enabled"], " av ", ["total"], " på"]
+  "4ffc7bec32e0b867": ["Navigeringsposter: ", ["enabled"], " av ", ["total"], " på"],
+  "b68f0fb191f4dbc6": "Öppna workspace-filer i en panel ovanför chatten i stället för i den högra panelen.",
+  "93f369275ef5d515": "Utforskare och filpanel",
+  "2828fa56d22c483b": "Filpanel",
+  "6793cda4d291b706": "Stäng fil",
+  "1842b819b7a93910": "filer filträd redigerare panel ovanför chatt layout öppna fil workspace"
 }

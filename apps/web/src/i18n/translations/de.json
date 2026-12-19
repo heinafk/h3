@@ -22795,5 +22795,10 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Navigationseinträge: ", ["enabled"], " von ", ["total"], " an"]
+  "4ffc7bec32e0b867": ["Navigationseinträge: ", ["enabled"], " von ", ["total"], " an"],
+  "b68f0fb191f4dbc6": "Workspace-Dateien in einem Bereich über dem Chat statt im rechten Panel öffnen.",
+  "93f369275ef5d515": "Explorer und Dateibereich",
+  "2828fa56d22c483b": "Dateibereich",
+  "6793cda4d291b706": "Datei schließen",
+  "1842b819b7a93910": "Dateien Dateibaum Editor Bereich über Chat Layout Datei öffnen Workspace"
 }
