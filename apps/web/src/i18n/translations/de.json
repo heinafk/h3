@@ -22796,7 +22796,8 @@
     ]
   ],
   "4ffc7bec32e0b867": ["Navigationseinträge: ", ["enabled"], " von ", ["total"], " an"],
-  "b68f0fb191f4dbc6": "Workspace-Dateien in einem Bereich über dem Chat statt im rechten Panel öffnen.",
+  "9c56b08acae26717": "Den Explorer, eine Dateiansicht des Workspace des Threads, oben in der Seitenleiste anzeigen und Workspace-Dateien in einem Bereich über dem Chat statt im rechten Panel öffnen.",
+  "7d9dcb1a9ba3c611": "Explorer",
   "93f369275ef5d515": "Explorer und Dateibereich",
   "2828fa56d22c483b": "Dateibereich",
   "6793cda4d291b706": "Datei schließen",

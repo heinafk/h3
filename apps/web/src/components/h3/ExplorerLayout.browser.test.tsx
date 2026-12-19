@@ -1,6 +1,11 @@
 import "~/index.css";
 import { createMemoryHistory } from "@tanstack/react-router";
-import { WS_METHODS } from "@t3tools/contracts";
+import {
+  TurnItemId,
+  WS_METHODS,
+  type OrchestrationV2TurnItem,
+  type ProjectEntry,
+} from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -17,6 +22,7 @@ import { useRightPanelStore } from "~/rightPanelStore";
 import {
   ENVIRONMENT_ID,
   answerRpc,
+  emitThreadEvent,
   installFakeEnvironment,
   threadWithHistory,
   type FakeDriver,
@@ -45,21 +51,71 @@ vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
 
 const WORKSPACE = "/workspace/render";
 
+const WORKTREE = "/worktrees/render-feature";
+
 type LinkingThread = FakeThread & { readonly linkedFile: string };
 
-/** A thread whose answer links the Workspace file `relativePath` at `line`. */
-function threadLinking(name: string, relativePath: string, line: number): LinkingThread {
+/**
+ * A thread whose answer links the Workspace file `relativePath` at `line`, after an edit that gives
+ * the thread its own workspace-mutation id.
+ */
+function threadLinking(
+  name: string,
+  relativePath: string,
+  line: number,
+  worktreePath?: string,
+): LinkingThread {
   const thread = threadWithHistory(name, 1);
   return {
     ...thread,
+    ...(worktreePath === undefined ? {} : { worktreePath }),
     linkedFile: relativePath,
-    items: thread.items.map((item) =>
-      item.type === "assistant_message"
-        ? { ...item, text: `See [the file](${WORKSPACE}/${relativePath}#L${line}).` }
-        : item,
-    ),
+    items: thread.items.flatMap((item): OrchestrationV2TurnItem[] => {
+      if (item.type !== "assistant_message") return [item];
+      const { threadId, runId, startedAt, completedAt, updatedAt } = item;
+      return [
+        { ...item, text: `See [the file](${WORKSPACE}/${relativePath}#L${line}).` },
+        {
+          id: TurnItemId.make(`${name}-edit`),
+          threadId,
+          runId,
+          nodeId: null,
+          providerThreadId: null,
+          providerTurnId: null,
+          nativeItemRef: null,
+          parentItemId: null,
+          ordinal: item.ordinal + 1,
+          status: "completed",
+          title: null,
+          startedAt,
+          completedAt,
+          updatedAt,
+          type: "file_change",
+          fileName: "CHANGELOG.txt",
+          newStr: "",
+        },
+      ];
+    }),
   };
 }
+
+// The shell snapshot is read once per file, so every test serves every thread.
+const LINK_THREAD = threadLinking("h3-link", "src/app.ts", 12);
+const FIRST_THREAD = threadLinking("h3-first", "src/first.ts", 3);
+const SECOND_THREAD = threadLinking("h3-second", "docs/second.md", 5);
+const THIRD_THREAD = threadLinking("h3-third", "src/third.ts", 1);
+const CLOSE_THREAD = threadLinking("h3-close", "src/app.ts", 1);
+const OFF_THREAD = threadLinking("h3-off", "src/app.ts", 4);
+const WORKTREE_THREAD = threadLinking("h3-worktree", "FEATURE.md", 1, WORKTREE);
+const THREADS = [
+  LINK_THREAD,
+  FIRST_THREAD,
+  SECOND_THREAD,
+  THIRD_THREAD,
+  CLOSE_THREAD,
+  OFF_THREAD,
+  WORKTREE_THREAD,
+];
 
 const basename = (relativePath: string) => relativePath.split("/").at(-1)!;
 const fileLink = (thread: LinkingThread) =>
@@ -81,22 +137,59 @@ function serveWorkspaceFiles(): Disposable {
   });
 }
 
+const WORKSPACE_LISTINGS: Readonly<Record<string, ReadonlyArray<ProjectEntry>>> = {
+  [WORKSPACE]: [
+    { path: "src", kind: "directory" },
+    { path: "docs", kind: "directory" },
+    { path: "README.md", kind: "file" },
+    { path: "src/app.ts", kind: "file" },
+    { path: "src/first.ts", kind: "file" },
+    { path: "docs/second.md", kind: "file" },
+  ],
+  [WORKTREE]: [{ path: "FEATURE.md", kind: "file" }],
+};
+
+/** Lists each Workspace's folders and records every root listing. */
+function serveWorkspaceListings() {
+  const rootListings: string[] = [];
+  const added: ProjectEntry[] = [];
+  const answer = answerRpc(
+    WS_METHODS.projectsListEntries,
+    (input: { readonly cwd: string; readonly directoryPath?: string }) => {
+      const directoryPath = input.directoryPath ?? "";
+      if (directoryPath === "") rootListings.push(input.cwd);
+      const listed = WORKSPACE_LISTINGS[input.cwd] ?? [];
+      const entries = (input.cwd === WORKSPACE ? [...listed, ...added] : listed).filter(
+        (entry) => entry.path.slice(0, Math.max(0, entry.path.lastIndexOf("/"))) === directoryPath,
+      );
+      return Effect.succeed({ entries, truncated: false });
+    },
+  );
+  return {
+    rootListings,
+    /** Adds a file to the project folder, as an agent edit would. */
+    addFile: (path: string) => added.push({ path, kind: "file" }),
+    [Symbol.dispose]: () => answer[Symbol.dispose](),
+  };
+}
+
 async function renderChatRoute(
-  threads: ReadonlyArray<LinkingThread>,
+  shown: LinkingThread,
   settings: { readonly explorerLayoutEnabled: boolean } = { explorerLayoutEnabled: true },
 ) {
   await page.viewport(1400, 900);
   useFilePaneStore.setState({ byThreadKey: {} });
   useRightPanelStore.setState({ byThreadKey: {} });
-  const environment = installFakeEnvironment(threads);
+  const environment = installFakeEnvironment(THREADS);
   const files = serveWorkspaceFiles();
+  const listings = serveWorkspaceListings();
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     ...settings,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
   const router = getRouter(
-    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${threads[0]!.id}`] }),
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${shown.id}`] }),
   );
   await router.load();
   const app = await render(<AppRoot router={router} />, { router: false });
@@ -113,14 +206,36 @@ async function renderChatRoute(
   return {
     openThread,
     clickFileLink,
+    router,
+    rootListings: listings.rootListings,
+    addFile: listings.addFile,
     [Symbol.asyncDispose]: async () => {
       await app[Symbol.asyncDispose]();
+      listings[Symbol.dispose]();
       files[Symbol.dispose]();
       environment[Symbol.dispose]();
       __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
     },
   };
 }
+
+const explorer = () => page.getByRole("region", { name: "Explorer" });
+function explorerRow(path: string): HTMLElement | null {
+  for (const host of document.querySelectorAll("[data-h3-explorer] *")) {
+    const row = host.shadowRoot?.querySelector<HTMLElement>(`[data-item-path="${path}"]`);
+    if (row) return row;
+  }
+  return null;
+}
+// The tree loads lazily, so its first rows can take longer than waitFor's default second.
+const TREE_TIMEOUT = { timeout: 15_000 };
+const explorerShows = (path: string) =>
+  vi.waitFor(() => expect(explorerRow(path)).not.toBeNull(), TREE_TIMEOUT);
+const explorerHighlights = (path: string) =>
+  vi.waitFor(
+    () => expect(explorerRow(path)?.getAttribute("aria-selected")).toBe("true"),
+    TREE_TIMEOUT,
+  );
 
 const filePane = () => page.getByRole("region", { name: "File Pane" });
 const filePaneShows = (relativePath: string) =>
@@ -138,8 +253,8 @@ const revealedLine = () =>
     ?.getAttribute("data-line") ?? null;
 
 it("a chat file link opens in the File Pane at its line", async () => {
-  const thread = threadLinking("h3-link", "src/app.ts", 12);
-  await using screen = await renderChatRoute([thread]);
+  const thread = LINK_THREAD;
+  await using screen = await renderChatRoute(thread);
 
   await screen.clickFileLink(thread);
 
@@ -149,10 +264,8 @@ it("a chat file link opens in the File Pane at its line", async () => {
 });
 
 it("switching threads restores each thread's open file", async () => {
-  const first = threadLinking("h3-first", "src/first.ts", 3);
-  const second = threadLinking("h3-second", "docs/second.md", 5);
-  const third = threadLinking("h3-third", "src/third.ts", 1);
-  await using screen = await renderChatRoute([first, second, third]);
+  const [first, second, third] = [FIRST_THREAD, SECOND_THREAD, THIRD_THREAD];
+  await using screen = await renderChatRoute(first);
 
   await screen.clickFileLink(first);
   await filePaneShows("first.ts");
@@ -171,8 +284,8 @@ it("switching threads restores each thread's open file", async () => {
 });
 
 it("the File Pane takes half the chat area, and closing it gives the chat its height back", async () => {
-  const thread = threadLinking("h3-close", "src/app.ts", 1);
-  await using screen = await renderChatRoute([thread]);
+  const thread = CLOSE_THREAD;
+  await using screen = await renderChatRoute(thread);
   const chatHeight = () =>
     document.querySelector("[data-chat-header] ~ div:not([data-h3-file-pane])")!.clientHeight;
   await expect.element(fileLink(thread)).toBeVisible();
@@ -190,8 +303,8 @@ it("the File Pane takes half the chat area, and closing it gives the chat its he
 });
 
 it("with the layout off, a chat file link opens in the right panel", async () => {
-  const thread = threadLinking("h3-off", "src/app.ts", 4);
-  await using screen = await renderChatRoute([thread], { explorerLayoutEnabled: false });
+  const thread = OFF_THREAD;
+  await using screen = await renderChatRoute(thread, { explorerLayoutEnabled: false });
 
   await screen.clickFileLink(thread);
 
@@ -202,4 +315,67 @@ it("with the layout off, a chat file link opens in the right panel", async () =>
     .toBeVisible();
   expect(document.querySelector("[data-right-panel-surface-content]")).not.toBeNull();
   await expect.element(filePane()).not.toBeInTheDocument();
+  await expect.element(explorer()).not.toBeInTheDocument();
+});
+
+it("the Explorer shows the active thread's Workspace and follows thread switches", async () => {
+  const [first, sibling, worktree] = [FIRST_THREAD, SECOND_THREAD, WORKTREE_THREAD];
+  await using screen = await renderChatRoute(first);
+
+  await expect.element(explorer()).toBeVisible();
+  await explorerShows("README.md");
+
+  await screen.openThread(worktree);
+  await explorerShows("FEATURE.md");
+  expect(explorerRow("README.md")).toBeNull();
+
+  await screen.openThread(first);
+  await explorerShows("README.md");
+  const listingsBefore = screen.rootListings.length;
+  await screen.openThread(sibling);
+  await explorerShows("README.md");
+  expect(screen.rootListings.slice(listingsBefore)).toEqual([]);
+});
+
+it("the Explorer is empty when no thread is shown", async () => {
+  const thread = LINK_THREAD;
+  await using screen = await renderChatRoute(thread);
+  await explorerShows("README.md");
+
+  await act(() => screen.router.history.push("/pull-requests"));
+
+  await vi.waitFor(() => expect(explorerRow("README.md")).toBeNull());
+  expect(screen.rootListings.every((cwd) => cwd === WORKSPACE)).toBe(true);
+});
+
+it("clicking an Explorer file opens it in the File Pane, and the Explorer highlights the open file", async () => {
+  const thread = LINK_THREAD;
+  await using screen = await renderChatRoute(thread);
+
+  await screen.clickFileLink(thread);
+  await filePaneShows("app.ts");
+  await explorerHighlights("src/app.ts");
+
+  await explorerShows("README.md");
+  explorerRow("README.md")!.click();
+  await filePaneShows("README.md");
+  await explorerHighlights("README.md");
+});
+
+it("an edit by the shown thread's agent refreshes the Explorer", async () => {
+  const thread = LINK_THREAD;
+  await using screen = await renderChatRoute(thread);
+  await expect.element(fileLink(thread)).toBeVisible();
+  await explorerShows("README.md");
+
+  screen.addFile("NEW.md");
+  const edit = thread.items.find((item) => item.type === "file_change")!;
+  await act(() =>
+    emitThreadEvent(thread.id, {
+      type: "turn-item.updated",
+      payload: { ...edit, id: TurnItemId.make("h3-link-edit-2"), ordinal: edit.ordinal + 1 },
+    }),
+  );
+
+  await explorerShows("NEW.md");
 });

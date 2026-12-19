@@ -22727,7 +22727,8 @@
     ]
   ],
   "4ffc7bec32e0b867": ["Elementos de navegación: ", ["enabled"], " de ", ["total"], " activados"],
-  "b68f0fb191f4dbc6": "Abre los archivos del workspace en un panel encima del chat en lugar del panel derecho.",
+  "9c56b08acae26717": "Muestra el Explorador, un árbol de archivos del workspace del hilo, en la parte superior de la barra lateral, y abre los archivos del workspace en un panel encima del chat en lugar del panel derecho.",
+  "7d9dcb1a9ba3c611": "Explorador",
   "93f369275ef5d515": "Explorador y panel de archivo",
   "2828fa56d22c483b": "Panel de archivo",
   "6793cda4d291b706": "Cerrar archivo",

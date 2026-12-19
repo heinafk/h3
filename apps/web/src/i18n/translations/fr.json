@@ -22846,7 +22846,8 @@
     ]
   ],
   "4ffc7bec32e0b867": ["Éléments de navigation : ", ["enabled"], " sur ", ["total"], " activés"],
-  "b68f0fb191f4dbc6": "Ouvre les fichiers du workspace dans un volet au-dessus du chat au lieu du panneau de droite.",
+  "9c56b08acae26717": "Affiche l'Explorateur, une arborescence des fichiers du workspace du fil, en haut de la barre latérale, et ouvre les fichiers du workspace dans un volet au-dessus du chat au lieu du panneau de droite.",
+  "7d9dcb1a9ba3c611": "Explorateur",
   "93f369275ef5d515": "Explorateur et volet de fichier",
   "2828fa56d22c483b": "Volet de fichier",
   "6793cda4d291b706": "Fermer le fichier",

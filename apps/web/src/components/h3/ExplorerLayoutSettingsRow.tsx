@@ -14,7 +14,7 @@ export function ExplorerLayoutSettingsRow() {
     <SettingsRow
       {...searchableSetting("explorer-layout")}
       devicePreference
-      description={gt`Open Workspace files in a pane above the chat instead of the right panel.`}
+      description={gt`Show the Explorer, a file tree of the thread's Workspace, at the top of the sidebar, and open Workspace files in a pane above the chat instead of the right panel.`}
       control={
         <Switch
           checked={settings.explorerLayoutEnabled}

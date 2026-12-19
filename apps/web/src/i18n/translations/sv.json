@@ -22584,7 +22584,8 @@
     ]
   ],
   "4ffc7bec32e0b867": ["Navigeringsposter: ", ["enabled"], " av ", ["total"], " på"],
-  "b68f0fb191f4dbc6": "Öppna workspace-filer i en panel ovanför chatten i stället för i den högra panelen.",
+  "9c56b08acae26717": "Visa Utforskaren, ett filträd över trådens workspace, högst upp i sidofältet och öppna workspace-filer i en panel ovanför chatten i stället för i den högra panelen.",
+  "7d9dcb1a9ba3c611": "Utforskare",
   "93f369275ef5d515": "Utforskare och filpanel",
   "2828fa56d22c483b": "Filpanel",
   "6793cda4d291b706": "Stäng fil",
