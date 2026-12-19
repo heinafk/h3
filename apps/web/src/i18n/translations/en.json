@@ -15748,10 +15748,7 @@
   "3e02b74615e20d82": "Manual setup",
   "5b7e0b03753a21fe": [
     "Turn capture off in H3 to stop it. Remove the shortcut from ",
-    {
-      "i": 1,
-      "v": "v"
-    },
+    { "i": 1, "v": "v" },
     " to free up the keys."
   ],
   "4bf700ad94c0c486": "I've added the shortcut",
