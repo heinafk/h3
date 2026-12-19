@@ -9,8 +9,8 @@ import {
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import { expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { expect, it, onTestFinished, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
 // The route loads ChatView lazily, and its first transform takes seconds; importing it here
@@ -29,6 +29,7 @@ import {
   type FakeThread,
 } from "../../../test/fakeEnvironment";
 import { act, render } from "../../../test/render";
+import { FILE_PANE_FRACTION_KEY } from "./FilePane";
 import { useFilePaneStore } from "./filePaneStore";
 
 // The socket is the only fake layer.
@@ -106,6 +107,7 @@ const SECOND_THREAD = threadLinking("h3-second", "docs/second.md", 5);
 const THIRD_THREAD = threadLinking("h3-third", "src/third.ts", 1);
 const CLOSE_THREAD = threadLinking("h3-close", "src/app.ts", 1);
 const OFF_THREAD = threadLinking("h3-off", "src/app.ts", 4);
+const RESIZE_THREAD = threadLinking("h3-resize", "src/app.ts", 1);
 const WORKTREE_THREAD = threadLinking("h3-worktree", "FEATURE.md", 1, WORKTREE);
 const THREADS = [
   LINK_THREAD,
@@ -114,6 +116,7 @@ const THREADS = [
   THIRD_THREAD,
   CLOSE_THREAD,
   OFF_THREAD,
+  RESIZE_THREAD,
   WORKTREE_THREAD,
 ];
 
@@ -300,6 +303,32 @@ it("the File Pane takes half the chat area, and closing it gives the chat its he
   await filePane().getByRole("button", { name: "Close file" }).click();
   await expect.element(filePane()).not.toBeInTheDocument();
   expect(chatHeight()).toBe(fullHeight);
+});
+
+it("a resized File Pane keeps its size on this device when it opens again", async () => {
+  const thread = RESIZE_THREAD;
+  onTestFinished(() => localStorage.removeItem(FILE_PANE_FRACTION_KEY));
+  const paneShare = () => {
+    const pane = document.querySelector<HTMLElement>("[data-h3-file-pane]")!;
+    const chat = pane.nextElementSibling as HTMLElement;
+    return pane.clientHeight / (pane.clientHeight + chat.clientHeight);
+  };
+  {
+    await using screen = await renderChatRoute(thread);
+    await screen.clickFileLink(thread);
+    await filePaneShows("app.ts");
+    expect(paneShare()).toBeCloseTo(0.5, 1);
+
+    const divider = page.getByRole("separator", { name: "Resize File Pane" });
+    await divider.click();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
+    await vi.waitFor(() => expect(paneShare()).toBeCloseTo(0.7, 1));
+  }
+
+  await using screen = await renderChatRoute(thread);
+  await screen.clickFileLink(thread);
+  await filePaneShows("app.ts");
+  expect(paneShare()).toBeCloseTo(0.7, 1);
 });
 
 it("with the layout off, a chat file link opens in the right panel", async () => {
