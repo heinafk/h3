@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { useClosedViewStore } from "../../closedViewStore";
+import { getClientSettings } from "../../hooks/useSettings";
 import { resolveStorage } from "../../lib/storage";
 
 export interface FilePaneFile {
@@ -33,30 +34,35 @@ export function selectFilePaneFile(
   return byThreadKey[scopedThreadKey(ref)] ?? null;
 }
 
-// Threads whose chat view currently shows a File Pane; only those take file opens.
-const mountedFilePanes = new Map<string, number>();
+// Chat views in this window that can show a File Pane. With none (e.g. no chat route), opens stay
+// in the right panel.
+let mountedFilePanes = 0;
 let lastRevealRequestId = 0;
 
-export function mountFilePane(ref: ScopedThreadRef): () => void {
-  const key = scopedThreadKey(ref);
-  mountedFilePanes.set(key, (mountedFilePanes.get(key) ?? 0) + 1);
+export function mountFilePane(): () => void {
+  mountedFilePanes += 1;
   let mounted = true;
   return () => {
     if (!mounted) return;
     mounted = false;
-    const count = (mountedFilePanes.get(key) ?? 1) - 1;
-    if (count <= 0) mountedFilePanes.delete(key);
-    else mountedFilePanes.set(key, count);
+    mountedFilePanes -= 1;
   };
 }
 
 /**
  * The H3 side of the right panel's `openFile` switch. `hostRef` is the thread whose panel would
- * show the file. Returns false when the right panel should open it instead.
+ * show the file; its File Pane shows it whenever that thread is displayed. Returns false when the
+ * right panel should open it instead.
  */
 export function openInFilePane(hostRef: ScopedThreadRef, requestedPath: string, line?: number) {
+  if (
+    requestedPath === "." ||
+    mountedFilePanes === 0 ||
+    !getClientSettings().explorerLayoutEnabled
+  ) {
+    return false;
+  }
   const key = scopedThreadKey(hostRef);
-  if (requestedPath === "." || !mountedFilePanes.has(key)) return false;
   // Workspace entry paths use '/', including on Windows.
   const relativePath = /^[A-Za-z]:\/+$/.test(requestedPath)
     ? requestedPath
