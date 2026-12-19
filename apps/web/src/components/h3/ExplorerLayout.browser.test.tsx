@@ -29,6 +29,7 @@ import {
   type FakeThread,
 } from "../../../test/fakeEnvironment";
 import { act, render } from "../../../test/render";
+import { EXPLORER_COLLAPSED_KEY, EXPLORER_FRACTION_KEY } from "./explorerLayout";
 import { FILE_PANE_FRACTION_KEY } from "./FilePane";
 import { useFilePaneStore } from "./filePaneStore";
 
@@ -109,6 +110,8 @@ const CLOSE_THREAD = threadLinking("h3-close", "src/app.ts", 1);
 const OFF_THREAD = threadLinking("h3-off", "src/app.ts", 4);
 const RESIZE_THREAD = threadLinking("h3-resize", "src/app.ts", 1);
 const WORKTREE_THREAD = threadLinking("h3-worktree", "FEATURE.md", 1, WORKTREE);
+const COLLAPSE_THREAD = threadLinking("h3-collapse", "src/app.ts", 2);
+const SPLIT_THREAD = threadLinking("h3-split", "src/app.ts", 3);
 const THREADS = [
   LINK_THREAD,
   FIRST_THREAD,
@@ -118,6 +121,8 @@ const THREADS = [
   OFF_THREAD,
   RESIZE_THREAD,
   WORKTREE_THREAD,
+  COLLAPSE_THREAD,
+  SPLIT_THREAD,
 ];
 
 const basename = (relativePath: string) => relativePath.split("/").at(-1)!;
@@ -407,4 +412,52 @@ it("an edit by the shown thread's agent refreshes the Explorer", async () => {
   );
 
   await explorerShows("NEW.md");
+});
+
+it("a collapsed Explorer stays collapsed to its header on this device", async () => {
+  const thread = COLLAPSE_THREAD;
+  onTestFinished(() => localStorage.removeItem(EXPLORER_COLLAPSED_KEY));
+  const toggle = () => explorer().getByRole("button", { name: "Explorer" });
+  {
+    await using _screen = await renderChatRoute(thread);
+    await expect.element(fileLink(thread)).toBeVisible();
+    await explorerShows("README.md");
+    await expect.element(toggle()).toHaveAttribute("aria-expanded", "true");
+
+    await toggle().click();
+    await expect.element(toggle()).toHaveAttribute("aria-expanded", "false");
+    expect(explorerRow("README.md")).toBeNull();
+  }
+
+  await using _screen = await renderChatRoute(thread);
+  await expect.element(fileLink(thread)).toBeVisible();
+  await expect.element(toggle()).toHaveAttribute("aria-expanded", "false");
+  expect(explorerRow("README.md")).toBeNull();
+  await expect
+    .element(page.getByRole("separator", { name: "Resize Explorer" }))
+    .not.toBeInTheDocument();
+
+  await toggle().click();
+  await explorerShows("README.md");
+});
+
+it("a resized Explorer keeps its share of the sidebar on this device", async () => {
+  const thread = SPLIT_THREAD;
+  onTestFinished(() => localStorage.removeItem(EXPLORER_FRACTION_KEY));
+  const explorerHeight = () => document.querySelector("[data-h3-explorer]")!.clientHeight;
+  let resizedHeight: number;
+  {
+    await using _screen = await renderChatRoute(thread);
+    await expect.element(fileLink(thread)).toBeVisible();
+    const initialHeight = explorerHeight();
+
+    await page.getByRole("separator", { name: "Resize Explorer" }).click();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+    await vi.waitFor(() => expect(explorerHeight()).toBeGreaterThan(initialHeight + 50));
+    resizedHeight = explorerHeight();
+  }
+
+  await using _screen = await renderChatRoute(thread);
+  await expect.element(fileLink(thread)).toBeVisible();
+  expect(Math.abs(explorerHeight() - resizedHeight)).toBeLessThanOrEqual(1);
 });
