@@ -33,6 +33,7 @@ import {
 } from "../../state/entities";
 import type { ThreadRouteTarget } from "../../threadRoutes";
 import { cn } from "../../lib/utils";
+import { useExplorerToggleCommand } from "./explorerCommands";
 import { EXPLORER_FRACTION_KEY, useExplorerCollapsed } from "./explorerLayout";
 import { selectFilePaneFile, useFilePaneStore } from "./filePaneStore";
 
@@ -59,6 +60,7 @@ export function Explorer() {
   // A thread switch renders the thread first; the tree follows in a later, interruptible render.
   const deferredTarget = useDeferredValue(target);
   const [collapsed, setCollapsed] = useExplorerCollapsed();
+  useExplorerToggleCommand(enabled);
   const [storedFraction, setStoredFraction] = useLocalStorage(
     EXPLORER_FRACTION_KEY,
     DEFAULT_FRACTION,

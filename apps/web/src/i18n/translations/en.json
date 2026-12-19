@@ -22441,5 +22441,7 @@
   "6793cda4d291b706": "Close file",
   "1842b819b7a93910": "files file tree editor pane above chat layout open file workspace",
   "741aaf4feec12cbe": "Resize File Pane",
-  "34ae728ac92a8b90": "Resize Explorer"
+  "34ae728ac92a8b90": "Resize Explorer",
+  "4a6d792d1dc77ca3": "Toggle Explorer",
+  "0a185848c2147c0b": "Explorer: Toggle"
 }

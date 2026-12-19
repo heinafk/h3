@@ -7,12 +7,17 @@ import {
   type ProjectEntry,
 } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import {
+  DEFAULT_RESOLVED_KEYBINDINGS,
+  compileResolvedKeybindingsConfig,
+} from "@t3tools/shared/keybindings";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
+import { openCommandPalette } from "~/commandPaletteBus";
 // The route loads ChatView lazily, and its first transform takes seconds; importing it here
 // keeps that out of the test's timeout.
 import "~/components/ChatView";
@@ -112,6 +117,7 @@ const RESIZE_THREAD = threadLinking("h3-resize", "src/app.ts", 1);
 const WORKTREE_THREAD = threadLinking("h3-worktree", "FEATURE.md", 1, WORKTREE);
 const COLLAPSE_THREAD = threadLinking("h3-collapse", "src/app.ts", 2);
 const SPLIT_THREAD = threadLinking("h3-split", "src/app.ts", 3);
+const TOGGLE_THREAD = threadLinking("h3-toggle", "src/app.ts", 5);
 const THREADS = [
   LINK_THREAD,
   FIRST_THREAD,
@@ -123,6 +129,7 @@ const THREADS = [
   WORKTREE_THREAD,
   COLLAPSE_THREAD,
   SPLIT_THREAD,
+  TOGGLE_THREAD,
 ];
 
 const basename = (relativePath: string) => relativePath.split("/").at(-1)!;
@@ -184,11 +191,12 @@ function serveWorkspaceListings() {
 async function renderChatRoute(
   shown: LinkingThread,
   settings: { readonly explorerLayoutEnabled: boolean } = { explorerLayoutEnabled: true },
+  keybindings = DEFAULT_RESOLVED_KEYBINDINGS,
 ) {
   await page.viewport(1400, 900);
   useFilePaneStore.setState({ byThreadKey: {} });
   useRightPanelStore.setState({ byThreadKey: {} });
-  const environment = installFakeEnvironment(THREADS);
+  const environment = installFakeEnvironment(THREADS, { keybindings });
   const files = serveWorkspaceFiles();
   const listings = serveWorkspaceListings();
   __setClientSettingsForTests({
@@ -460,4 +468,26 @@ it("a resized Explorer keeps its share of the sidebar on this device", async () 
   await using _screen = await renderChatRoute(thread);
   await expect.element(fileLink(thread)).toBeVisible();
   expect(Math.abs(explorerHeight() - resizedHeight)).toBeLessThanOrEqual(1);
+});
+
+it("Toggle Explorer in the command palette and its assigned shortcut collapse and expand the Explorer", async () => {
+  const thread = TOGGLE_THREAD;
+  onTestFinished(() => localStorage.removeItem(EXPLORER_COLLAPSED_KEY));
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+  const keybindings = [
+    ...DEFAULT_RESOLVED_KEYBINDINGS,
+    ...compileResolvedKeybindingsConfig([{ key: "mod+alt+x", command: "explorer.toggle" }]),
+  ];
+  await using _screen = await renderChatRoute(thread, { explorerLayoutEnabled: true }, keybindings);
+  const header = explorer().getByRole("button", { name: "Explorer" });
+  await expect.element(fileLink(thread)).toBeVisible();
+  await expect.element(header).toHaveAttribute("aria-expanded", "true");
+
+  openCommandPalette({ query: "Toggle Explorer" });
+  await page.getByRole("option", { name: /Toggle Explorer/ }).click();
+  await expect.element(header).toHaveAttribute("aria-expanded", "false");
+
+  await userEvent.keyboard("{Control>}{Alt>}x{/Alt}{/Control}");
+  await expect.element(header).toHaveAttribute("aria-expanded", "true");
+  await explorerShows("README.md");
 });
