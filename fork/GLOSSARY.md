@@ -33,8 +33,20 @@ _Avoid_: sender
 The name shown for an Author on their messages.
 _Avoid_: username, handle
 
+**Workspace**
+The folder a thread works in: its worktree if it has one, otherwise its project's folder.
+
+**Explorer**
+The file tree at the top of the sidebar, showing the active thread's Workspace.
+_Avoid_: project folder, file browser
+
+**File Pane**
+The area above the chat that shows the one Workspace file opened from the Explorer, chat, search or a diff.
+_Avoid_: middle panel, editor
+
 ## Relationships
 
 - A **Sync** brings in exactly one **Release**, on its own **Sync Branch**.
 - Each message has exactly one **Author**; consecutive messages from the same **Author** show the **Author Name** once.
+- The **Explorer** follows the active thread's **Workspace**; every Workspace file opened, from it or elsewhere, shows in the **File Pane**, one file at a time, remembered per thread.
 - **Rebrand** is one step of a **Sync**. It is preferred over **Fork Marker** edits for changing Upstream files.
