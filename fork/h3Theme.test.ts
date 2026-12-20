@@ -34,13 +34,13 @@ const webSources = NodeFS.globSync("apps/web/src/**/*.{css,ts,tsx}", { cwd: ROOT
   .map((file) => ({ file, text: NodeFS.readFileSync(NodePath.join(ROOT, file), "utf8") }));
 
 /** WCAG relative luminance of a `#rrggbb` color. */
-const relativeLuminance = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((start) => {
-    const channel = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+const linearChannel = (hex: string, start: number) => {
+  const channel = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
+  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
 };
+
+const relativeLuminance = (hex: string) =>
+  0.2126 * linearChannel(hex, 1) + 0.7152 * linearChannel(hex, 3) + 0.0722 * linearChannel(hex, 5);
 
 const readsVariable = (text: string, name: string) =>
   new RegExp(`(?:var\\(|\\()\\s*${name}(?![\\w-])`).test(text);
