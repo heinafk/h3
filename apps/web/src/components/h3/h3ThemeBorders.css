@@ -36,6 +36,12 @@ html[data-theme-id="h3"]
   background: var(--h3-pane-line);
 }
 
+/* The composer's dark inset highlight reads as a second line under its top border. */
+html[data-theme-id="h3"]
+  :is([data-slot="composer-host"], [data-chat-composer-main-surface])::after {
+  box-shadow: none !important;
+}
+
 /* Overlays separate by a darker backdrop instead of a shadow. */
 html[data-theme-id="h3"]
   :is(
@@ -71,5 +77,14 @@ html[data-theme-id="h3"]
     [class~="sm:rounded-2xl"],
     [class~="sm:rounded-3xl"]
   ) {
+  border-radius: 8px !important;
+}
+/* Pseudo-element radii too: the composer paints its fill on ::before under an outline that follows
+   the capped radius, so an uncapped fill leaves a gap at the corners. */
+html[data-theme-id="h3"]
+  :is(
+    [class~="before:rounded-2xl"],
+    [class~="group-data-context-row/composer-surface:before:rounded-2xl"]
+  )::before {
   border-radius: 8px !important;
 }
