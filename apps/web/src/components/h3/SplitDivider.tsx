@@ -106,7 +106,7 @@ export function useSplitPane<Pane extends HTMLElement>(bounds: SplitBounds) {
   };
 }
 
-/** The pane's bottom edge, which drags or arrow keys resize. */
+/** The pane's bottom edge: an always-visible line that drags or arrow keys resize. */
 export function SplitDivider(
   props: ReturnType<typeof useSplitPane>["dividerProps"] & { readonly "aria-label": string },
 ) {
@@ -115,12 +115,12 @@ export function SplitDivider(
       role="separator"
       aria-orientation="horizontal"
       tabIndex={0}
-      className="group absolute inset-x-0 bottom-0 z-40 h-1 cursor-row-resize touch-none select-none any-pointer-coarse:h-2"
+      className="group absolute inset-x-0 -bottom-1 z-40 h-2 cursor-row-resize touch-none select-none outline-none any-pointer-coarse:-bottom-2 any-pointer-coarse:h-4"
       {...props}
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-transparent transition-colors duration-150 group-hover:bg-border group-focus-visible:bg-primary/60 group-active:bg-primary/60"
+        className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border transition-[height,background-color] duration-150 group-hover:h-0.5 group-hover:bg-primary/60 group-focus-visible:h-0.5 group-focus-visible:bg-primary group-active:h-0.5 group-active:bg-primary"
       />
     </div>
   );

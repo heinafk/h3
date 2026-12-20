@@ -34,7 +34,11 @@ import {
   type FakeThread,
 } from "../../../test/fakeEnvironment";
 import { act, render } from "../../../test/render";
-import { EXPLORER_COLLAPSED_KEY, EXPLORER_FRACTION_KEY } from "./explorerLayout";
+import {
+  EXPLORER_COLLAPSED_KEY,
+  EXPLORER_FRACTION_KEY,
+  toggleExplorerCollapsed,
+} from "./explorerLayout";
 import { FILE_PANE_FRACTION_KEY } from "./FilePane";
 import { useFilePaneStore } from "./filePaneStore";
 
@@ -268,7 +272,7 @@ const revealedLine = () =>
     ?.shadowRoot?.querySelector("[data-line][data-file-link-reveal]")
     ?.getAttribute("data-line") ?? null;
 
-it("a chat file link opens in the File Pane at its line", async () => {
+it("a chat file link opens in the File Pane at its line, without a second file tree", async () => {
   const thread = LINK_THREAD;
   await using screen = await renderChatRoute(thread);
 
@@ -277,6 +281,11 @@ it("a chat file link opens in the File Pane at its line", async () => {
   await filePaneShows("app.ts");
   await vi.waitFor(() => expect(revealedLine()).toBe("12"));
   expect(document.querySelector("[data-right-panel-surface-content]")).toBeNull();
+  // The viewer's own tree opens by default; the Explorer already shows it.
+  expect(document.querySelector("[data-h3-file-pane] [data-file-browser-panel]")).toBeNull();
+  await expect
+    .element(filePane().getByRole("button", { name: /file explorer/ }))
+    .not.toBeInTheDocument();
 });
 
 it("switching threads restores each thread's open file", async () => {
@@ -422,30 +431,26 @@ it("an edit by the shown thread's agent refreshes the Explorer", async () => {
   await explorerShows("NEW.md");
 });
 
-it("a collapsed Explorer stays collapsed to its header on this device", async () => {
+it("a collapsed Explorer stays hidden on this device", async () => {
   const thread = COLLAPSE_THREAD;
   onTestFinished(() => localStorage.removeItem(EXPLORER_COLLAPSED_KEY));
-  const toggle = () => explorer().getByRole("button", { name: "Explorer" });
   {
     await using _screen = await renderChatRoute(thread);
     await expect.element(fileLink(thread)).toBeVisible();
     await explorerShows("README.md");
-    await expect.element(toggle()).toHaveAttribute("aria-expanded", "true");
 
-    await toggle().click();
-    await expect.element(toggle()).toHaveAttribute("aria-expanded", "false");
-    expect(explorerRow("README.md")).toBeNull();
+    await act(() => toggleExplorerCollapsed());
+    await expect.element(explorer()).not.toBeInTheDocument();
   }
 
   await using _screen = await renderChatRoute(thread);
   await expect.element(fileLink(thread)).toBeVisible();
-  await expect.element(toggle()).toHaveAttribute("aria-expanded", "false");
-  expect(explorerRow("README.md")).toBeNull();
+  await expect.element(explorer()).not.toBeInTheDocument();
   await expect
     .element(page.getByRole("separator", { name: "Resize Explorer" }))
     .not.toBeInTheDocument();
 
-  await toggle().click();
+  await act(() => toggleExplorerCollapsed());
   await explorerShows("README.md");
 });
 
@@ -479,15 +484,13 @@ it("Toggle Explorer in the command palette and its assigned shortcut collapse an
     ...compileResolvedKeybindingsConfig([{ key: "mod+alt+x", command: "explorer.toggle" }]),
   ];
   await using _screen = await renderChatRoute(thread, { explorerLayoutEnabled: true }, keybindings);
-  const header = explorer().getByRole("button", { name: "Explorer" });
   await expect.element(fileLink(thread)).toBeVisible();
-  await expect.element(header).toHaveAttribute("aria-expanded", "true");
+  await expect.element(explorer()).toBeVisible();
 
   openCommandPalette({ query: "Toggle Explorer" });
   await page.getByRole("option", { name: /Toggle Explorer/ }).click();
-  await expect.element(header).toHaveAttribute("aria-expanded", "false");
+  await expect.element(explorer()).not.toBeInTheDocument();
 
   await userEvent.keyboard("{Control>}{Alt>}x{/Alt}{/Control}");
-  await expect.element(header).toHaveAttribute("aria-expanded", "true");
   await explorerShows("README.md");
 });

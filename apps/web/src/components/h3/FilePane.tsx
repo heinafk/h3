@@ -13,6 +13,7 @@ import {
   selectFilePaneFile,
   useFilePaneStore,
 } from "./filePaneStore";
+import "./explorerLayout.css";
 import { SplitDivider, useSplitPane } from "./SplitDivider";
 import { publishWorkspaceMutationId } from "./workspaceMutationIds";
 
@@ -67,35 +68,38 @@ export function FilePane(props: FilePaneProps) {
       ref={paneRef}
       aria-label={gt`File Pane`}
       data-h3-file-pane
-      className="relative flex min-h-0 min-w-0 flex-1 basis-0 overflow-hidden border-b border-border"
+      className="relative flex min-h-0 min-w-0 flex-1 basis-0"
       style={{ flexGrow: flexGrow }}
     >
-      <Suspense fallback={null}>
-        <FilePreviewPanel
-          key={`${threadRef.environmentId}:${props.workspaceRoot}`}
-          environmentId={threadRef.environmentId}
-          cwd={props.workspaceRoot}
-          projectName={props.projectName}
-          projectId={props.projectId}
-          threadRef={threadRef}
-          composerDraftTarget={props.composerDraftTarget}
-          keybindings={props.keybindings}
-          availableEditors={props.availableEditors}
-          openInShortcutEnabled
-          relativePath={file.relativePath}
-          revealLine={file.revealLine}
-          revealRequestId={file.revealRequestId}
-          onOpenFile={openFile}
-          onAttachFile={props.onAttachFile}
-          onNavigateFolder={openFile}
-          folderTrail={undefined}
-          onPendingChange={props.onPendingChange}
-          selectedFilePending={props.pendingSurfaceIds.has(`file:${file.relativePath}`)}
-          workspaceMutationId={props.workspaceMutationId}
-        />
-      </Suspense>
-      {/* Sits beside the viewer's own header row, which already names the file. */}
-      <div className="flex h-10 shrink-0 items-center border-b border-border/60 pe-2">
+      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        <Suspense fallback={null}>
+          <FilePreviewPanel
+            key={`${threadRef.environmentId}:${props.workspaceRoot}`}
+            environmentId={threadRef.environmentId}
+            cwd={props.workspaceRoot}
+            projectName={props.projectName}
+            projectId={props.projectId}
+            threadRef={threadRef}
+            composerDraftTarget={props.composerDraftTarget}
+            keybindings={props.keybindings}
+            availableEditors={props.availableEditors}
+            openInShortcutEnabled
+            relativePath={file.relativePath}
+            revealLine={file.revealLine}
+            revealRequestId={file.revealRequestId}
+            onOpenFile={openFile}
+            onAttachFile={props.onAttachFile}
+            onNavigateFolder={openFile}
+            folderTrail={undefined}
+            onPendingChange={props.onPendingChange}
+            selectedFilePending={props.pendingSurfaceIds.has(`file:${file.relativePath}`)}
+            workspaceMutationId={props.workspaceMutationId}
+            fileExplorer={false}
+          />
+        </Suspense>
+      </div>
+      {/* Laid over the end of the viewer's header row, so the viewer and its scrollbar take the full width. */}
+      <div className="absolute end-0 top-0 z-10 flex h-10 items-center pe-2">
         <Button
           variant="ghost"
           size="icon-xs"

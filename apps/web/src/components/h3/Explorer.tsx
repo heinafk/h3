@@ -6,7 +6,6 @@ import {
 import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/shell";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { ChevronDownIcon } from "lucide-react";
 import { lazy, Suspense, useDeferredValue, useState } from "react";
 
 import { useComposerDraftStore } from "../../composerDraftStore";
@@ -15,8 +14,8 @@ import { useShownThreadRouteTarget } from "../../hooks/useShownThreadRouteTarget
 import { rightPanelHostRef, useRightPanelStore } from "../../rightPanelStore";
 import { useProject, useQuietThreadShell, useThreadStatus } from "../../state/entities";
 import type { ThreadRouteTarget } from "../../threadRoutes";
-import { cn } from "../../lib/utils";
 import { useExplorerToggleCommand } from "./explorerCommands";
+import "./explorerLayout.css";
 import { EXPLORER_FRACTION_KEY, useExplorerCollapsed } from "./explorerLayout";
 import { selectFilePaneFile, useFilePaneStore } from "./filePaneStore";
 import { SplitDivider, useSplitPane } from "./SplitDivider";
@@ -31,7 +30,7 @@ export function Explorer() {
   const target = useShownThreadRouteTarget().shownTarget;
   // A thread switch renders the thread first; the tree follows in a later, interruptible render.
   const deferredTarget = useDeferredValue(target);
-  const [collapsed, setCollapsed] = useExplorerCollapsed();
+  const [collapsed] = useExplorerCollapsed();
   useExplorerToggleCommand(enabled);
   const { paneRef, flexGrow, dividerProps } = useSplitPane<HTMLElement>({
     storageKey: EXPLORER_FRACTION_KEY,
@@ -40,41 +39,21 @@ export function Explorer() {
     minFraction: 0.15,
     maxFraction: 0.7,
   });
-  if (!enabled) return null;
+  // Collapsed, the Explorer gives the whole sidebar to the thread list; the toggle command brings it back.
+  if (!enabled || collapsed) return null;
 
   return (
     <section
       ref={paneRef}
       aria-label={gt`Explorer`}
       data-h3-explorer
-      className={cn(
-        "relative flex flex-col overflow-hidden border-b border-border",
-        collapsed ? "min-h-0 shrink-0" : "min-h-24 flex-1 basis-0",
-      )}
-      style={collapsed ? undefined : { flexGrow: flexGrow }}
+      className="relative flex min-h-24 flex-1 basis-0 flex-col"
+      style={{ flexGrow: flexGrow }}
     >
-      <div className="flex h-8 shrink-0 items-center px-2">
-        <button
-          type="button"
-          aria-expanded={!collapsed}
-          className="flex min-w-0 items-center gap-1 rounded-sm px-1 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-          onClick={() => setCollapsed(!collapsed)}
-        >
-          <ChevronDownIcon
-            aria-hidden
-            className={cn("size-3.5 shrink-0 transition-transform", collapsed && "-rotate-90")}
-          />
-          <span className="truncate">{gt`Explorer`}</span>
-        </button>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        {deferredTarget === null ? null : <ExplorerWorkspace target={deferredTarget} />}
       </div>
-      {collapsed ? null : (
-        <>
-          <div className="flex min-h-0 flex-1 flex-col">
-            {deferredTarget === null ? null : <ExplorerWorkspace target={deferredTarget} />}
-          </div>
-          <SplitDivider aria-label={gt`Resize Explorer`} {...dividerProps} />
-        </>
-      )}
+      <SplitDivider aria-label={gt`Resize Explorer`} {...dividerProps} />
     </section>
   );
 }
