@@ -1,9 +1,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 
-import "@fontsource-variable/figtree"; // [fork] H3 default interface font
+import "@fontsource-variable/hanken-grotesk"; // [fork] H3 default interface font
 import "@fontsource-variable/inter";
 import "./index.css";
+import "./components/h3/h3ThemeBorders.css"; // [fork] H3 Theme borders, after index.css
 
 import { trackKeyboardLayout } from "./keyboardLayout";
 import { hasCloudPublicConfig } from "./cloud/publicConfig";

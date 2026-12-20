@@ -22434,5 +22434,15 @@
   "7b8265f346872820": "Show who wrote each message in the chat.",
   "b75b71f8fd42655d": "Reset author names to default",
   "044e446799fdbae3": "Author names",
-  "257c9d2033a82e1c": "sender who wrote message chat git name provider label"
+  "257c9d2033a82e1c": "sender who wrote message chat git name provider label",
+  "9c56b08acae26717": "Show the Explorer, a file tree of the thread's Workspace, at the top of the sidebar, and open Workspace files in a pane above the chat instead of the right panel.",
+  "7d9dcb1a9ba3c611": "Explorer",
+  "93f369275ef5d515": "Explorer and File Pane",
+  "2828fa56d22c483b": "File Pane",
+  "6793cda4d291b706": "Close file",
+  "1842b819b7a93910": "files file tree editor pane above chat layout open file workspace",
+  "741aaf4feec12cbe": "Resize File Pane",
+  "34ae728ac92a8b90": "Resize Explorer",
+  "4a6d792d1dc77ca3": "Toggle Explorer",
+  "0a185848c2147c0b": "Explorer: Toggle"
 }

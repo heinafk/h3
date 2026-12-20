@@ -1,17 +1,21 @@
 import type { ThemeColors, ThemeDefinition } from "./themePalettes.ts";
 
+// Dark chat sits on the lighter base; the sidebar and surfaces inside the chat are sunken below it.
+const DARK_CHAT_BASE = "#2c2f33";
+const DARK_SUNKEN = "#23272a";
+
 const H3_DARK_COLORS: ThemeColors = {
-  canvas: "#23272a",
-  chrome: "#23272a",
-  toolbar: "#23272a",
+  canvas: DARK_CHAT_BASE,
+  chrome: DARK_CHAT_BASE,
+  toolbar: DARK_CHAT_BASE,
   toolbarForeground: "#f6f6f6",
   toolbarBorder: "#50555f",
-  toolbarControl: "#2c2f33",
+  toolbarControl: DARK_SUNKEN,
   toolbarControlForeground: "#f6f6f6",
   toolbarControlHover: "#36393f",
-  surface: "#2c2f33",
-  surfaceRaised: "#2c2f33",
-  surfaceOverlay: "#2c2f33",
+  surface: DARK_SUNKEN,
+  surfaceRaised: DARK_SUNKEN,
+  surfaceOverlay: DARK_SUNKEN,
   text: "#f6f6f6",
   textMuted: "#99aab5",
   border: "#50555f",
@@ -19,9 +23,9 @@ const H3_DARK_COLORS: ThemeColors = {
   focus: "#5865f2",
   accent: "#5865f2",
   accentForeground: "#ffffff",
-  secondary: "#2c2f33",
+  secondary: DARK_SUNKEN,
   secondaryForeground: "#f6f6f6",
-  muted: "#2c2f33",
+  muted: DARK_SUNKEN,
   mutedForeground: "#99aab5",
   placeholder: "#99aab5",
   secondaryLabel: "#babcd9",
@@ -42,13 +46,13 @@ const H3_DARK_COLORS: ThemeColors = {
   messageAction: "#5865f2",
   messageActionForeground: "#ffffff",
   messageActionHover: "#3442d9",
-  codeBackground: "#2c2f33",
+  codeBackground: DARK_SUNKEN,
   codeForeground: "#f6f6f6",
   searchMatchBackground: "#7a5a14",
   searchMatchForeground: "#f6f6f6",
   searchMatchActiveBackground: "#fda220",
   searchMatchActiveForeground: "#23272a",
-  sidebar: "#2c2f33",
+  sidebar: DARK_SUNKEN,
   sidebarForeground: "#f6f6f6",
   sidebarMutedForeground: "#babcd9",
   sidebarControlSurface: "#36393f",
@@ -56,7 +60,7 @@ const H3_DARK_COLORS: ThemeColors = {
   sidebarRowActive: "#40444b",
   sidebarRowSelected: "#40444b",
   sidebarBorder: "#50555f",
-  terminalBackground: "#23272a",
+  terminalBackground: DARK_SUNKEN,
   terminalForeground: "#f6f6f6",
   terminalCursor: "#8891f2",
   terminalSelection: "#3c4377",
@@ -131,8 +135,8 @@ const H3_LIGHT_COLORS: ThemeColors = {
 // Compact, flat, left-aligned chat for web and desktop. Only stable theme CSS hooks, and no
 // font sizes, so Settings -> Appearance keeps control of text size.
 const H3_CSS = `:root {
-  --radius: 0.25rem;
-  --control-radius: 0.25rem;
+  --radius: 8px;
+  --control-radius: 8px;
 }
 
 [data-message-role="user"] > * {

@@ -240,6 +240,7 @@ import {
   type SearchOverlayMode,
 } from "./CommandPalette.logic";
 import { resolveEnvironmentOptionLabel } from "./BranchToolbar.logic";
+import { useExplorerPaletteItems } from "./h3/explorerCommands"; // [fork] H3 Toggle Explorer
 import { CommandPaletteContent, type PendingInputSelection } from "./CommandPaletteContent";
 import {
   selectCommandPaletteClientSettings,
@@ -1564,6 +1565,7 @@ function OpenCommandPaletteDialog(props: {
   }
 
   if (portForwardItem) actionItems.push(portForwardItem);
+  actionItems.push(...useExplorerPaletteItems()); // [fork] H3 Toggle Explorer
 
   const promptLinkTarget = paletteRouteTarget
     ? paletteRouteTarget.kind === "server"
