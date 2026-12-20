@@ -33,6 +33,15 @@ const webSources = NodeFS.globSync("apps/web/src/**/*.{css,ts,tsx}", { cwd: ROOT
   .filter((file) => !/\.test\.tsx?$/.test(file))
   .map((file) => ({ file, text: NodeFS.readFileSync(NodePath.join(ROOT, file), "utf8") }));
 
+/** WCAG relative luminance of a `#rrggbb` color. */
+const linearChannel = (hex: string, start: number) => {
+  const channel = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
+  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+};
+
+const relativeLuminance = (hex: string) =>
+  0.2126 * linearChannel(hex, 1) + 0.7152 * linearChannel(hex, 3) + 0.0722 * linearChannel(hex, 5);
+
 const readsVariable = (text: string, name: string) =>
   new RegExp(`(?:var\\(|\\()\\s*${name}(?![\\w-])`).test(text);
 
@@ -81,6 +90,38 @@ NodeTest.describe("H3 Theme", () => {
       }
     });
   }
+
+  NodeTest.it("in dark, sets the chat lighter than the sidebar and its surfaces sunken", () => {
+    const colors = getThemeColorsForAppearance(theme!, "dark")!;
+    const canvas = relativeLuminance(colors.canvas);
+    NodeAssert.ok(canvas > relativeLuminance(colors.sidebar), "canvas vs sidebar");
+    for (const role of ["surface", "surfaceOverlay", "codeBackground"] as const) {
+      NodeAssert.ok(relativeLuminance(colors[role]) < canvas, `${role} vs canvas`);
+    }
+  });
+
+  NodeTest.it("in dark, draws the pane lines dimmer than the border", () => {
+    const borders = NodeFS.readFileSync(
+      NodePath.join(ROOT, "apps/web/src/components/h3/h3ThemeBorders.css"),
+      "utf8",
+    );
+    const variable = /\.dark\s*\{[^}]*--h3-pane-line:\s*var\(--app-theme-([\w-]+)\)/.exec(
+      borders,
+    )?.[1];
+    const role = THEME_COLOR_ROLES.find(
+      (candidate) => candidate.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`) === variable,
+    );
+    NodeAssert.ok(role, `--h3-pane-line reads ${variable}, not a color role`);
+    const colors = getThemeColorsForAppearance(theme!, "dark")!;
+    for (const base of ["canvas", "sidebar"] as const) {
+      const contrast = (hex: string) =>
+        Math.abs(relativeLuminance(hex) - relativeLuminance(colors[base]));
+      NodeAssert.ok(contrast(colors[role]) < contrast(colors.border), `${role} vs ${base}`);
+      NodeAssert.ok(contrast(colors[role]) > 0, `${role} on ${base} is invisible`);
+    }
+    // A substring match on rounded-* also catches the sidebar's switched-off variants.
+    NodeAssert.doesNotMatch(borders, /\[class[*^$]=/);
+  });
 
   NodeTest.it("styles only stable theme CSS hooks and passes the theme CSS validator", () => {
     NodeAssert.notEqual(css, "");

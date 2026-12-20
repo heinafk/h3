@@ -1,0 +1,75 @@
+/* The H3 Theme's borders and overlays (issue #42), for what its theme CSS cannot reach through the
+   stable hooks (ADR 0003). Keyed on the theme's id, so other themes keep Upstream's look. The
+   panes separate by colour: only the resizable pane lines remain, in one shared colour. */
+
+/* Same selector as Upstream's theme block, so this later sheet wins the tie. */
+html[data-theme-id="h3"]:not([data-theme-id=""]) {
+  --sidebar-border: transparent;
+  --toolbar-border: transparent;
+  --h3-pane-line: var(--app-theme-border);
+}
+/* Dark drops the pane lines to the palette's hover step, one below the border. */
+html[data-theme-id="h3"].dark {
+  --h3-pane-line: var(--app-theme-sidebar-row-hover);
+}
+
+html[data-theme-id="h3"]
+  :is(
+    [data-slot="sidebar-container"],
+    [data-workspace-area]:not([data-workspace-area="terminal"]),
+    .dialog-glass,
+    [data-slot="dialog-popup"]
+  ) {
+  border-color: transparent !important;
+}
+html[data-theme-id="h3"] [data-workspace-area="terminal"] {
+  border-color: var(--h3-pane-line) !important;
+}
+html[data-theme-id="h3"] [data-h3-file-pane] [data-surface-subheader] {
+  border-bottom-color: var(--h3-pane-line);
+}
+/* The split dividers keep their accent while hovered, focused or dragged. */
+html[data-theme-id="h3"]
+  :is([data-h3-explorer], [data-h3-file-pane])
+  > [role="separator"]:not(:hover, :focus-visible, :active)
+  > span {
+  background: var(--h3-pane-line);
+}
+
+/* Overlays separate by a darker backdrop instead of a shadow. */
+html[data-theme-id="h3"]
+  :is(
+    .dialog-glass,
+    [data-slot="dialog-popup"],
+    [data-slot="popover-popup"],
+    [data-slot="menu-popup"],
+    [data-slot="select-popup"],
+    [data-slot="combobox-popup"],
+    [data-slot="autocomplete-popup"]
+  ) {
+  box-shadow: none !important;
+}
+html[data-theme-id="h3"] :is([data-slot="dialog-backdrop"], [data-slot="alert-dialog-backdrop"]) {
+  background: rgb(0 0 0 / 0.4) !important;
+}
+html[data-theme-id="h3"].dark
+  :is([data-slot="dialog-backdrop"], [data-slot="alert-dialog-backdrop"]) {
+  background: rgb(0 0 0 / 0.6) !important;
+}
+
+/* 8px is the ceiling. Tailwind inlines the larger radius steps at build time, so --radius cannot
+   reach them; cap the utilities. Whole class tokens only: a substring match also catches the
+   sidebar's switched-off floating/inset variants and rounds the layout panes. */
+html[data-theme-id="h3"]
+  :is(
+    [class~="rounded-lg"],
+    [class~="rounded-xl"],
+    [class~="rounded-2xl"],
+    [class~="rounded-3xl"],
+    [class~="sm:rounded-lg"],
+    [class~="sm:rounded-xl"],
+    [class~="sm:rounded-2xl"],
+    [class~="sm:rounded-3xl"]
+  ) {
+  border-radius: 8px !important;
+}
