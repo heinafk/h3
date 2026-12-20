@@ -129,6 +129,7 @@ import {
   SettingsSection,
 } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
+import { ExplorerLayoutSettingsRow } from "../h3/ExplorerLayoutSettingsRow"; // [fork] H3 layout setting
 import { nativeLanguageName, SYSTEM_LANGUAGE } from "@t3tools/client-runtime/locales";
 import { SUPPORTED_LOCALES } from "../../i18n/locales";
 import { BackgroundActivitySettingsRow } from "./BackgroundActivitySettings";
@@ -1008,6 +1009,7 @@ export function GeneralSettingsPanel() {
             />
           }
         />
+        <ExplorerLayoutSettingsRow /> {/* [fork] H3 Explorer and File Pane layout */}
       </SettingsSection>
 
       <SettingsSection id="confirmations" title={gt`Confirmations`}>

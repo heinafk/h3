@@ -24363,5 +24363,15 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Elementy nawigacji: włączone ", ["enabled"], " z ", ["total"]]
+  "4ffc7bec32e0b867": ["Elementy nawigacji: włączone ", ["enabled"], " z ", ["total"]],
+  "9c56b08acae26717": "Pokazuj Eksplorator, drzewo plików workspace wątku, u góry paska bocznego i otwieraj pliki workspace w panelu nad czatem zamiast w prawym panelu.",
+  "7d9dcb1a9ba3c611": "Eksplorator",
+  "93f369275ef5d515": "Eksplorator i panel pliku",
+  "2828fa56d22c483b": "Panel pliku",
+  "6793cda4d291b706": "Zamknij plik",
+  "1842b819b7a93910": "pliki drzewo plików edytor panel nad czatem układ otwórz plik workspace",
+  "741aaf4feec12cbe": "Zmień rozmiar panelu pliku",
+  "34ae728ac92a8b90": "Zmień rozmiar Eksploratora",
+  "4a6d792d1dc77ca3": "Przełącz eksplorator",
+  "0a185848c2147c0b": "Eksplorator: przełącz"
 }

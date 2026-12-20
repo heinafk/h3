@@ -22845,5 +22845,15 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Éléments de navigation : ", ["enabled"], " sur ", ["total"], " activés"]
+  "4ffc7bec32e0b867": ["Éléments de navigation : ", ["enabled"], " sur ", ["total"], " activés"],
+  "9c56b08acae26717": "Affiche l'Explorateur, une arborescence des fichiers du workspace du fil, en haut de la barre latérale, et ouvre les fichiers du workspace dans un volet au-dessus du chat au lieu du panneau de droite.",
+  "7d9dcb1a9ba3c611": "Explorateur",
+  "93f369275ef5d515": "Explorateur et volet de fichier",
+  "2828fa56d22c483b": "Volet de fichier",
+  "6793cda4d291b706": "Fermer le fichier",
+  "1842b819b7a93910": "fichiers arborescence éditeur volet au-dessus chat disposition ouvrir fichier workspace",
+  "741aaf4feec12cbe": "Redimensionner le volet de fichier",
+  "34ae728ac92a8b90": "Redimensionner l’Explorateur",
+  "4a6d792d1dc77ca3": "Afficher/masquer l’explorateur",
+  "0a185848c2147c0b": "Explorateur : afficher/masquer"
 }

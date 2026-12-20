@@ -9,6 +9,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { useClosedViewStore } from "./closedViewStore";
+import { openInFilePane } from "./components/h3/filePaneStore"; // [fork] H3 File Pane switch
 import { m } from "./i18n/messages";
 import { resolveStorage } from "./lib/storage";
 import type { LinkedThreadTarget } from "@t3tools/client-runtime/linked-thread";
@@ -1147,6 +1148,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
           }));
         }),
       openFile: (ref, requestedPath, line) =>
+        openInFilePane(rightPanelHostRef(ref), requestedPath, line) || // [fork] H3 File Pane switch
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
             if (requestedPath === ".") {

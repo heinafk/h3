@@ -22742,5 +22742,15 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Itens de navegação: ", ["enabled"], " de ", ["total"], " ativados"]
+  "4ffc7bec32e0b867": ["Itens de navegação: ", ["enabled"], " de ", ["total"], " ativados"],
+  "9c56b08acae26717": "Mostra o Explorador, uma árvore de arquivos do workspace da thread, no topo da barra lateral, e abre os arquivos do workspace em um painel acima do chat em vez do painel direito.",
+  "7d9dcb1a9ba3c611": "Explorador",
+  "93f369275ef5d515": "Explorador e painel de arquivo",
+  "2828fa56d22c483b": "Painel de arquivo",
+  "6793cda4d291b706": "Fechar arquivo",
+  "1842b819b7a93910": "arquivos árvore de arquivos editor painel acima do chat layout abrir arquivo workspace",
+  "741aaf4feec12cbe": "Redimensionar o painel de arquivo",
+  "34ae728ac92a8b90": "Redimensionar Explorador",
+  "4a6d792d1dc77ca3": "Alternar explorador",
+  "0a185848c2147c0b": "Explorador: alternar"
 }

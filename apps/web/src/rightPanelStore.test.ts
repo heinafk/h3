@@ -1,8 +1,14 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it, onTestFinished } from "vite-plus/test";
 
 import { useClosedViewStore } from "./closedViewStore";
+// [fork] H3 File Pane switch
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import { mountFilePane, selectFilePaneFile, useFilePaneStore } from "./components/h3/filePaneStore";
+import { __setClientSettingsForTests } from "./hooks/useSettings";
+import type { ChatFileAttachment } from "./types";
+// [/fork]
 import {
   hostRightPanel,
   migratePersistedRightPanelState,
@@ -27,6 +33,7 @@ beforeEach(() => {
     userActionRevisionByThreadKey: {},
     closeRevisionByThreadKey: {},
   });
+  useFilePaneStore.setState({ byThreadKey: {} }); // [fork] H3 File Pane switch
 });
 
 async function reloadRightPanelStore() {
@@ -681,4 +688,78 @@ describe("rightPanelStore", () => {
     expect(surfaceIds()).toEqual(["terminal:term-1", "diff", "browser:tab-a", "browser:tab-b"]);
     expect(store.getUserActionRevision(refA)).toBe(revision);
   });
+
+  // [fork] H3 File Pane switch
+  describe("with the H3 File Pane mounted", () => {
+    const filePaneFile = (ref: typeof refA) =>
+      selectFilePaneFile(useFilePaneStore.getState().byThreadKey, ref);
+    const rightPanel = (ref: typeof refA) =>
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref);
+    const attachment = {
+      type: "file",
+      id: "attachment-1",
+      name: "notes.txt",
+      mimeType: "text/plain",
+      sizeBytes: 12,
+    } as ChatFileAttachment;
+
+    it("opens files in that thread's File Pane at the requested line", () => {
+      const unmount = mountFilePane();
+      useRightPanelStore.getState().openFile(refA, "src/app.ts", 42);
+      expect(filePaneFile(refA)).toMatchObject({ relativePath: "src/app.ts", revealLine: 42 });
+      expect(rightPanel(refA).surfaces).toEqual([]);
+
+      useRightPanelStore.getState().openFile(refA, "README.md");
+      expect(filePaneFile(refA)).toMatchObject({ relativePath: "README.md", revealLine: null });
+      expect(filePaneFile(refB)).toBeNull();
+      unmount();
+    });
+
+    it("opens another thread's files in that thread's File Pane, not its right panel", () => {
+      const unmount = mountFilePane();
+      useRightPanelStore.getState().openFile(refB, "src/app.ts", 3);
+      expect(filePaneFile(refB)).toMatchObject({ relativePath: "src/app.ts", revealLine: 3 });
+      expect(rightPanel(refB).surfaces).toEqual([]);
+      expect(filePaneFile(refA)).toBeNull();
+      unmount();
+    });
+
+    it("opens Upstream's file surface while the setting is off", () => {
+      __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, explorerLayoutEnabled: false });
+      onTestFinished(() => __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS));
+      const unmount = mountFilePane();
+      useRightPanelStore.getState().openFile(refA, "src/app.ts", 7);
+      expect(filePaneFile(refA)).toBeNull();
+      expect(rightPanel(refA).activeSurfaceId).toBe("file:src/app.ts");
+      unmount();
+    });
+
+    it("opens a hosted side chat's files in its parent's File Pane", () => {
+      const unmount = mountFilePane();
+      const unhost = hostRightPanel(refB, refA);
+      useRightPanelStore.getState().openFile(refB, "src/app.ts");
+      expect(filePaneFile(refA)?.relativePath).toBe("src/app.ts");
+      expect(filePaneFile(refB)).toBeNull();
+      unhost();
+      unmount();
+    });
+
+    it("keeps the Files tab and attachments in the right panel", () => {
+      const unmount = mountFilePane();
+      useRightPanelStore.getState().openFile(refA, ".");
+      expect(rightPanel(refA).activeSurfaceId).toBe("files");
+      useRightPanelStore.getState().openAttachment(refA, attachment);
+      expect(rightPanel(refA).activeSurfaceId).toBe("attachment:attachment-1");
+      expect(filePaneFile(refA)).toBeNull();
+      unmount();
+    });
+
+    it("opens Upstream's file surface once the File Pane unmounts", () => {
+      mountFilePane()();
+      useRightPanelStore.getState().openFile(refA, "src/app.ts", 7);
+      expect(filePaneFile(refA)).toBeNull();
+      expect(rightPanel(refA).activeSurfaceId).toBe("file:src/app.ts");
+    });
+  });
+  // [/fork]
 });

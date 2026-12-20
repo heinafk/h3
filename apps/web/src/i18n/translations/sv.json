@@ -22583,5 +22583,15 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Navigeringsposter: ", ["enabled"], " av ", ["total"], " på"]
+  "4ffc7bec32e0b867": ["Navigeringsposter: ", ["enabled"], " av ", ["total"], " på"],
+  "9c56b08acae26717": "Visa Utforskaren, ett filträd över trådens workspace, högst upp i sidofältet och öppna workspace-filer i en panel ovanför chatten i stället för i den högra panelen.",
+  "7d9dcb1a9ba3c611": "Utforskare",
+  "93f369275ef5d515": "Utforskare och filpanel",
+  "2828fa56d22c483b": "Filpanel",
+  "6793cda4d291b706": "Stäng fil",
+  "1842b819b7a93910": "filer filträd redigerare panel ovanför chatt layout öppna fil workspace",
+  "741aaf4feec12cbe": "Ändra storlek på filpanelen",
+  "34ae728ac92a8b90": "Ändra storlek på utforskaren",
+  "4a6d792d1dc77ca3": "Växla utforskaren",
+  "0a185848c2147c0b": "Utforskare: växla"
 }

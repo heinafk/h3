@@ -460,6 +460,7 @@ const ACTIVE_RUN_STATUSES: ReadonlySet<string> = new Set([
 const EMPTY_PROVIDER_MODELS: ServerProvider["models"] = [];
 const EMPTY_USAGE_LIMIT_SOURCES: UsageLimitSourceSnapshots = [];
 import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
+import { FilePane } from "./h3/FilePane"; // [fork] H3 File Pane
 
 const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
 const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
@@ -3850,6 +3851,23 @@ export default function ChatView(props: ChatViewProps) {
           </header>
         )}
 
+        {/* [fork] H3 File Pane */}
+        {embedded || !activeThreadRef ? null : (
+          <FilePane
+            threadRef={activeThreadRef}
+            projectId={activeProject?.id}
+            projectName={activeProject?.title ?? null}
+            workspaceRoot={activeWorkspaceRoot}
+            composerDraftTarget={composerDraftTarget}
+            keybindings={keybindings}
+            availableEditors={availableEditors}
+            pendingSurfaceIds={pendingFileSurfaceIds}
+            onPendingChange={handleFilePendingChangeStable}
+            onAttachFile={canAttachPreviewFile ? onAttachPreviewFile : undefined}
+            workspaceMutationId={workspaceMutationId}
+          />
+        )}
+        {/* [/fork] */}
         <div className="relative flex min-h-0 min-w-0 flex-1">
           <ThreadFindCanvas
             findOptions={{

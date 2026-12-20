@@ -1,0 +1,94 @@
+/* Visual tweaks to Upstream's file tree and viewer inside the H3 panes (ADR 0005). They key on
+   Upstream's stable data attributes; if a Sync renames one, only the look breaks. Unlayered, so they
+   win over Tailwind's layered utilities. */
+
+/* Explorer: the tree sits on the sidebar like the thread list, with rows as wide as thread rows. */
+[data-h3-explorer] [data-file-browser-panel] {
+  --trees-padding-inline-override: var(--sidebar-content-inset);
+  --trees-item-padding-x-override: var(--sidebar-row-content-inset);
+  background: transparent;
+}
+
+/* Explorer: the tree's header row reads like the thread list's: search, then its icon buttons. */
+[data-h3-explorer] [data-surface-subheader] {
+  height: auto;
+  min-height: 0;
+  gap: 0.25rem;
+  padding: var(--sidebar-content-inset) var(--sidebar-content-inset) 0.25rem;
+  border-bottom-color: transparent;
+  background: transparent;
+}
+[data-h3-explorer] [data-surface-subheader] > [data-slot="input-group"] {
+  order: -1;
+  position: relative;
+  height: 2rem;
+  padding-inline-start: 1.75rem;
+  border-color: transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-sidebar-muted-foreground);
+}
+[data-h3-explorer] [data-surface-subheader] > [data-slot="input-group"]:hover,
+[data-h3-explorer] [data-surface-subheader] > [data-slot="input-group"]:focus-within {
+  background: var(--color-sidebar-row-hover);
+  color: var(--color-sidebar-foreground);
+}
+[data-h3-explorer] [data-surface-subheader] > [data-slot="input-group"]:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ring) 70%, transparent);
+}
+/* Upstream's field has no search icon; this draws the thread search's (lucide search). */
+[data-h3-explorer] [data-surface-subheader] > [data-slot="input-group"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.5rem;
+  top: 50%;
+  width: 1rem;
+  height: 1rem;
+  translate: 0 -50%;
+  background: var(--sidebar-icon-color);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21 21-4.34-4.34'/%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+}
+[data-h3-explorer] [data-surface-subheader] > [data-slot="input-group"] input {
+  padding-inline: 0.5rem 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: inherit;
+}
+[data-h3-explorer] [data-surface-subheader] > button {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-md);
+  color: var(--sidebar-icon-color);
+}
+[data-h3-explorer] [data-surface-subheader] > button:hover {
+  background: var(--color-sidebar-row-hover);
+  color: var(--color-sidebar-foreground);
+}
+[data-h3-explorer] [data-surface-subheader] > button svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* File Pane: code sits on the chat's surface instead of the lighter code-card colour. */
+[data-h3-file-pane] {
+  --code-background: var(--background);
+}
+
+/* File Pane: keeps the end of the viewer's header free for the close button laid over it. */
+[data-h3-file-pane] [data-surface-subheader] {
+  padding-inline-end: 2.75rem;
+}
+/* File Pane: viewer states with no header row (checking file access, access errors) keep their
+   message clear of the close button too. */
+[data-h3-file-pane-viewer] > :not(:has(> [data-surface-subheader])) {
+  padding-inline-end: 2.75rem;
+}
+
+/* File Pane: the root folder crumb repeats the chat header's project name. A root folder view
+   keeps it, so the path is never empty. */
+[data-h3-file-pane] [data-file-crumb]:first-child:not([data-current-file-crumb="true"]) {
+  display: none;
+}
