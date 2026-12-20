@@ -1,0 +1,114 @@
+/* The H3 Theme's message layout (heinafk/h3#24), for what its theme CSS cannot reach through the
+   stable hooks: the chat width setting, the lane, folded prompts and name sizes. Keyed on the
+   theme's id, so other themes keep Upstream's look. Messages are flat and span the lane; Author
+   Names sit above them, or hang in a column left of the lane when the side margin fits it. */
+
+html[data-theme-id="h3"] {
+  --h3-name-column: 7.5rem;
+  --h3-name-gap: 0.75rem;
+}
+
+html[data-theme-id="h3"] .messages-timeline-scroll {
+  container: h3-timeline / inline-size;
+}
+
+html[data-theme-id="h3"] [data-timeline-row-kind] > :has(> [data-author-name]) {
+  align-items: stretch;
+}
+html[data-theme-id="h3"]
+  [data-timeline-row-kind]
+  > :has(> [data-author-name])
+  > [data-author-name]:not([data-author-follow-up]) {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0 0 0.125rem;
+}
+html[data-theme-id="h3"]
+  [data-message-role="assistant"]
+  > *
+  > [data-author-name]:not([data-author-follow-up]) {
+  color: color-mix(in srgb, var(--app-theme-accent) 70%, var(--app-theme-text));
+}
+html[data-theme-id="h3"]
+  [data-message-role="user"]
+  > *
+  > [data-author-name]:not([data-author-follow-up]) {
+  font-weight: 700;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+/* User text starts where agent text starts: agent rows pad their inline sides by 0.25rem. Guest
+   bubbles keep their fill, so their padding too. */
+html[data-theme-id="h3"] [data-message-role="user"] > * {
+  padding-inline: 0.25rem;
+}
+html[data-theme-id="h3"] [data-user-message-bubble][class~="p-3"]:not([class~="bg-guest-surface"]) {
+  padding: 0.25rem 0;
+}
+/* Only folded prompts (agent, automation) hold a bubble under an attribution. */
+html[data-theme-id="h3"] [data-user-message-attribution] > [data-user-message-bubble] {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* The thresholds are the lane (index.css's --chat-content-max-width) plus a name column and gap
+   on each side. Full width leaves no margin, so its names always sit above. */
+@container h3-timeline (width >= 62.5rem) {
+  html[data-theme-id="h3"]:not([data-chat-width="wide"], [data-chat-width="full"]) {
+    & .chat-content-lane:has(> [data-timeline-row-kind] [data-author-name]) {
+      overflow-x: visible;
+    }
+    & [data-timeline-row-kind] > :has(> [data-author-name]) {
+      display: grid;
+      grid-template-columns: var(--h3-name-column) minmax(0, 1fr);
+      column-gap: var(--h3-name-gap);
+      margin-inline-start: calc(-1 * (var(--h3-name-column) + var(--h3-name-gap)));
+    }
+    & [data-timeline-row-kind] > :has(> [data-author-name]) > :not([data-author-name]) {
+      grid-column: 2;
+    }
+    &
+      [data-timeline-row-kind]
+      > :has(> [data-author-name])
+      > [data-author-name]:not([data-author-follow-up]) {
+      grid-column: 1;
+      grid-row: 1;
+      margin: 0;
+      text-align: end;
+      align-self: baseline;
+    }
+    & [data-timeline-row-kind] > :has(> [data-author-name]) > [data-author-name] + * {
+      align-self: baseline;
+    }
+  }
+}
+@container h3-timeline (width >= 88.5rem) {
+  html[data-theme-id="h3"][data-chat-width="wide"] {
+    & .chat-content-lane:has(> [data-timeline-row-kind] [data-author-name]) {
+      overflow-x: visible;
+    }
+    & [data-timeline-row-kind] > :has(> [data-author-name]) {
+      display: grid;
+      grid-template-columns: var(--h3-name-column) minmax(0, 1fr);
+      column-gap: var(--h3-name-gap);
+      margin-inline-start: calc(-1 * (var(--h3-name-column) + var(--h3-name-gap)));
+    }
+    & [data-timeline-row-kind] > :has(> [data-author-name]) > :not([data-author-name]) {
+      grid-column: 2;
+    }
+    &
+      [data-timeline-row-kind]
+      > :has(> [data-author-name])
+      > [data-author-name]:not([data-author-follow-up]) {
+      grid-column: 1;
+      grid-row: 1;
+      margin: 0;
+      text-align: end;
+      align-self: baseline;
+    }
+    & [data-timeline-row-kind] > :has(> [data-author-name]) > [data-author-name] + * {
+      align-self: baseline;
+    }
+  }
+}

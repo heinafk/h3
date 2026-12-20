@@ -16,6 +16,7 @@ import { ChatCanvasTimelineContext } from "./ChatCanvasContext";
 import { WorkLogBlock } from "./WorkLog";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import type { WorktreeSetupSnapshot } from "@t3tools/contracts";
+import type { ProjectId } from "@t3tools/contracts"; // [fork] H3 Author Names
 import { deriveTimelineMinimapItems } from "./timelineMinimapItems";
 import {
   type AssistantCitation,
@@ -150,6 +151,8 @@ import {
 import { useThreadFindPositionReader } from "./useThreadFindPositionReader";
 import { ThreadActivityAnnouncer } from "./ThreadActivityAnnouncer";
 import { useStableHandoffRuns, useIncrementalTimelineRows, useStableRows } from "./useTimelineRows";
+import type { AuthorNamesContext } from "../../h3/authorNames"; // [fork] H3 Author Names
+import { useAuthorNames } from "../../h3/useAuthorNames"; // [fork] H3 Author Names
 import { useClientSettings } from "../../hooks/useSettings";
 
 function timelineListStateFor(identity: string): {
@@ -327,6 +330,7 @@ interface MessagesTimelineProps {
   onFileOpen?: (attachment: ChatFileAttachment) => void;
   onFileDownload?: (attachment: ChatFileAttachment) => void;
   activeThreadEnvironmentId: EnvironmentId;
+  authorProjectId?: ProjectId | undefined; // [fork] H3 Author Names
   markdownCwd: string | undefined;
   resolvedTheme: "light" | "dark";
   timestampFormat: TimestampFormat;
@@ -354,6 +358,7 @@ interface MessagesTimelineProps {
   findQuery?: string;
   activeFindMatch?: ThreadFindMatch | null;
   findNavigationId?: number;
+  guestMode?: AuthorNamesContext["guestMode"]; // [fork] H3 Author Names
 }
 
 export function MessagesTimeline(props: MessagesTimelineProps) {
@@ -433,6 +438,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   onFileOpen = NOOP_OPEN_ATTACHMENT,
   onFileDownload = NOOP_OPEN_ATTACHMENT,
   activeThreadEnvironmentId,
+  authorProjectId, // [fork] H3 Author Names
   markdownCwd,
   resolvedTheme,
   timestampFormat,
@@ -451,6 +457,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   emptyPlaceholderInset,
   topFadeEnabled = false,
   historyControls,
+  guestMode, // [fork] H3 Author Names
 }: MessagesTimelineProps) {
   const gt = useGT();
   const canvas = use(ChatCanvasTimelineContext);
@@ -705,6 +712,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const pendingApprovalRequestIds = new Set(
     pendingApprovals.filter(isVisiblePendingApproval).map((approval) => approval.requestId),
   );
+  // [fork] H3 Author Names
+  const authorNames = useAuthorNames({
+    environmentId: activeThreadEnvironmentId,
+    projectId: authorProjectId,
+    runs: runsProp,
+    guestMode,
+  });
+  // [/fork]
   const rawRows = useIncrementalTimelineRows(`${listIdentityKey}\0${workspaceRoot ?? ""}`, {
     timelineEntries,
     pendingApprovalRequestIds,
@@ -725,6 +740,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     worktreeSetup,
     toolCallVisibility,
     revealedMessageId,
+    authorNames, // [fork] H3 Author Names
   });
   const rows = useStableRows(rawRows, listIdentityKey);
   const matchedApprovalRequestIds = new Set<string>();

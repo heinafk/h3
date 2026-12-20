@@ -512,10 +512,14 @@ import {
 } from "./sourceControl.ts";
 import { VcsError } from "./vcs.ts";
 import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
+// [fork] H3 Author Names
+import { ProjectGitAuthorNameInput, ProjectGitAuthorNameResult } from "./h3/authorNames.ts";
+// [/fork]
 
 export const WS_METHODS = {
   projectsListEntries: "projects.listEntries",
   projectsListIgnoredFiles: "projects.listIgnoredFiles",
+  projectsGitAuthorName: "projects.gitAuthorName", // [fork] H3 Author Names
   projectsReadFile: "projects.readFile",
   projectsSearchContents: "projects.searchContents",
   projectsSearchEntries: "projects.searchEntries",
@@ -1771,6 +1775,14 @@ const WsProjectsListIgnoredFilesRpc = Rpc.make(WS_METHODS.projectsListIgnoredFil
   error: Schema.Union([ProjectListEntriesError, EnvironmentAuthorizationError]),
 });
 
+// [fork] H3 Author Names
+const WsProjectsGitAuthorNameRpc = Rpc.make(WS_METHODS.projectsGitAuthorName, {
+  payload: ProjectGitAuthorNameInput,
+  success: ProjectGitAuthorNameResult,
+  error: EnvironmentAuthorizationError,
+});
+// [/fork]
+
 const WsProjectsReadFileRpc = Rpc.make(WS_METHODS.projectsReadFile, {
   payload: ProjectReadFileInput,
   success: ProjectReadFileResult,
@@ -2827,6 +2839,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsSubscribeProjectClonesRpc,
   WsProjectsListEntriesRpc,
   WsProjectsListIgnoredFilesRpc,
+  WsProjectsGitAuthorNameRpc, // [fork] H3 Author Names
   WsProjectsReadFileRpc,
   WsProjectsSearchContentsRpc,
   WsProjectsSearchEntriesRpc,

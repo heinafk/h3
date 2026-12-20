@@ -1,4 +1,4 @@
-import { useGT } from "gt-react";
+import { AuthorName } from "../../h3/AuthorName"; // [fork] H3 Author Names
 
 /** Bubble classes for a guest's message. A pending one has a dashed edge and no fill. */
 export function guestBubbleClassName(pending: boolean): string {
@@ -7,14 +7,7 @@ export function guestBubbleClassName(pending: boolean): string {
 
 /** The guest's name above their message, where "Sent by T3 Code" sits for server messages. */
 export function GuestMessageName({ name }: { readonly name: string }) {
-  const gt = useGT();
-  return (
-    <p className="me-1 text-2xs text-guest-foreground">
-      {name}
-      <span className="sr-only">
-        {" "}
-        {gt({ context: "marks the sender of a message as a guest" })`(guest)`}
-      </span>
-    </p>
-  );
+  // [fork] H3 Author Names: one element renders every name
+  return <AuthorName as="p" side="end" author={{ kind: "guest", name, startsRun: true }} />;
+  // [/fork]
 }

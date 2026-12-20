@@ -146,16 +146,10 @@ const H3_CSS = `:root {
   max-width: 100%;
   justify-content: flex-start;
 }
-/* The tint rides on the app's own message fill, so guest and media-only bubbles keep theirs. */
+/* No fill, through the app's own message fill, so guest bubbles keep theirs. */
 [data-user-message-bubble] {
   width: 100%;
-  border-radius: 0 var(--radius) var(--radius) 0;
-  box-shadow: inset 2px 0 0 var(--app-theme-accent);
-  --message-surface: color-mix(in srgb, var(--app-theme-accent) 8%, transparent);
-}
-[data-user-message-bubble]:dir(rtl) {
-  border-radius: var(--radius) 0 0 var(--radius);
-  box-shadow: inset -2px 0 0 var(--app-theme-accent);
+  --message-surface: transparent;
 }
 [data-user-message-bubble] * {
   --message-surface: var(--app-theme-message-surface);
@@ -168,6 +162,7 @@ const H3_CSS = `:root {
   margin-inline-start: auto;
 }
 
+/* The Author Name column lives in apps/web/src/h3/h3Messages.css: it needs more than these hooks. */
 [data-timeline-row-kind="message"],
 [data-timeline-row-kind="assistant-meta"],
 [data-timeline-row-kind="proposed-plan"],

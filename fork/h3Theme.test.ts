@@ -17,18 +17,23 @@ import {
 const theme = BUILT_IN_THEMES.find((candidate) => candidate.id === "h3");
 const css = theme?.css ?? "";
 
-/** Every rule of the H3 Theme's CSS as its comma-split selectors and its declared properties. */
-const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(
-  (rule) => ({
+/** Every innermost rule of a stylesheet as its comma-split selectors and its declarations. */
+const parseRules = (source: string) =>
+  [...source.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((rule) => ({
     selectors: rule[1]!.split(",").map((selector) => selector.trim()),
     properties: rule[2]!
       .split(";")
       .map((declaration) => declaration.split(":")[0]!.trim())
       .filter((property) => property !== ""),
-  }),
-);
+  }));
+
+const rules = parseRules(css);
 
 const ROOT = NodePath.join(import.meta.dirname, "..");
+const readSource = (file: string) => NodeFS.readFileSync(NodePath.join(ROOT, file), "utf8");
+const messagesCss = readSource("apps/web/src/h3/h3Messages.css");
+/** The rules that lay out H3's messages: the theme's own and the H3-owned sheet's. */
+const messageRules = [...rules, ...parseRules(messagesCss)];
 const webSources = NodeFS.globSync("apps/web/src/**/*.{css,ts,tsx}", { cwd: ROOT })
   .filter((file) => !/\.test\.tsx?$/.test(file))
   .map((file) => ({ file, text: NodeFS.readFileSync(NodePath.join(ROOT, file), "utf8") }));
@@ -144,7 +149,7 @@ NodeTest.describe("H3 Theme", () => {
       NodeAssert.deepEqual(unknown, [], selector);
       NodeAssert.match(
         pieces.reduce((rest, piece) => rest.replace(piece, ""), selector),
-        /^[\s>+~]*$/,
+        /^[\s>+~()]*$/,
         selector,
       );
     }
@@ -189,9 +194,77 @@ NodeTest.describe("H3 Theme", () => {
     }
   });
 
+  NodeTest.it("registers the Author Name and its follow-up flag as theme CSS hooks", () => {
+    const hooks = THEME_CSS_HOOKS.map((hook) => hook.selector as string);
+    NodeAssert.ok(hooks.includes("[data-author-name]"));
+    NodeAssert.ok(hooks.includes("[data-author-follow-up]"));
+  });
+
+  // A follow-up's name is hidden and out of flow, so its column stays empty and its text lines up.
+  NodeTest.it("leaves the name column empty on grouped follow-up rows", () => {
+    const nameSelectors = messageRules
+      .flatMap((rule) => rule.selectors)
+      .filter((selector) => /\[data-author-name\](?::not\([^)]*\))*$/.test(selector));
+    NodeAssert.ok(nameSelectors.length > 0);
+    for (const selector of nameSelectors) {
+      NodeAssert.match(selector, /:not\(\[data-author-follow-up\]\)$/, selector);
+    }
+  });
+
   NodeTest.it("does not restyle everything inside a row, such as expanded tool output", () => {
-    for (const selector of rules.flatMap((rule) => rule.selectors)) {
+    for (const selector of messageRules.flatMap((rule) => rule.selectors)) {
       NodeAssert.doesNotMatch(selector, /\[data-timeline-row-kind[^\]]*\][\s>]*\*/, selector);
     }
   });
+
+  NodeTest.it("keys its message layout on the H3 Theme, so other themes keep Upstream's", () => {
+    for (const selector of parseRules(messagesCss).flatMap((rule) => rule.selectors)) {
+      // `&` nests inside a keyed block.
+      NodeAssert.match(selector, /^(?:html\[data-theme-id="h3"\]|&)/, selector);
+    }
+  });
+
+  // The name hangs left of the lane only where the side margin fits the name column and its gap.
+  NodeTest.it("hangs names outside the lane only when the chat width leaves room", () => {
+    const index = readSource("apps/web/src/index.css");
+    const laneWidth = (block: string) =>
+      Number(
+        new RegExp(`${block}\\s*\\{[^}]*--chat-content-max-width:\\s*([\\d.]+)rem`).exec(
+          index,
+        )?.[1],
+      );
+    const comfortable = laneWidth(":root");
+    const wide = laneWidth(':root\\[data-chat-width="wide"\\]');
+    const column = /--h3-name-column:\s*([\d.]+)rem/.exec(messagesCss)?.[1];
+    const gap = /--h3-name-gap:\s*([\d.]+)rem/.exec(messagesCss)?.[1];
+    const thresholds = [
+      ...messagesCss.matchAll(/@container h3-timeline \(width >= ([\d.]+)rem\)/g),
+    ].map((match) => Number(match[1]));
+    const margin = 2 * (Number(column) + Number(gap));
+    NodeAssert.deepEqual(thresholds, [comfortable + margin, wide + margin]);
+    NodeAssert.doesNotMatch(messagesCss, /\[data-chat-width="full"\]\s*\{/);
+  });
+
+  for (const appearance of ["light", "dark"] as const) {
+    NodeTest.it(`in ${appearance}, draws the agent's name at text contrast`, () => {
+      const mix =
+        /color-mix\(in srgb, var\(--app-theme-accent\) (\d+)%, var\(--app-theme-text\)\)/.exec(
+          messagesCss,
+        )?.[1];
+      NodeAssert.ok(mix, "the agent's name mixes the accent with the text color");
+      const colors = getThemeColorsForAppearance(theme!, appearance)!;
+      const channel = (start: number) => {
+        const share = Number(mix) / 100;
+        const from = (hex: string) => Number.parseInt(hex.slice(start, start + 2), 16);
+        return Math.round(from(colors.accent) * share + from(colors.text) * (1 - share))
+          .toString(16)
+          .padStart(2, "0");
+      };
+      const name = `#${channel(1)}${channel(3)}${channel(5)}`;
+      const [light, dark] = [relativeLuminance(name), relativeLuminance(colors.canvas)].sort(
+        (a, b) => b - a,
+      );
+      NodeAssert.ok((light! + 0.05) / (dark! + 0.05) >= 4.5, `${name} on ${colors.canvas}`);
+    });
+  }
 });

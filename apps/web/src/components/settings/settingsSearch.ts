@@ -442,6 +442,14 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/appearance",
     searchTerms: [msg("latex tex katex equations formulas markdown")],
   },
+  // [fork] H3 Author Names
+  {
+    id: "author-names",
+    title: msg("Author names"),
+    to: "/settings/appearance",
+    searchTerms: [msg("sender who wrote message chat git name provider label")],
+  },
+  // [/fork]
   {
     id: "panel-animations",
     title: msg("Panel animations"),

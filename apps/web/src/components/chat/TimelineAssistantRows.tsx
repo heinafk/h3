@@ -22,7 +22,8 @@ import { formatChatTimestampTooltip, formatDayAwareTimestamp } from "../../times
 import { readThreadTurnItems } from "../../state/entities";
 import { useV2ItemSupport } from "../../state/v2ItemSupport";
 import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./timelineRowContext";
-import { MESSAGE_HEADING_LEVEL, MessageAuthorHeading } from "./TimelineRowParts";
+import { MESSAGE_HEADING_LEVEL } from "./TimelineRowParts"; // [fork] H3 Author Names: heading moved to AgentRowHeading
+import { AgentRowHeading } from "../../h3/AuthorName"; // [fork] H3 Author Names
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
@@ -42,7 +43,9 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   return (
     <>
       <div className="relative min-w-0 px-1 py-0.5">
-        <MessageAuthorHeading>H3</MessageAuthorHeading>
+        <AgentRowHeading
+          author={row.author} // [fork] H3 Author Names
+        />
         <div data-thread-find-text="true">
           <AssistantCitationSource
             messageId={row.message.id}
@@ -102,7 +105,9 @@ export function SentMessageTimelineRow({
 
   return (
     <div className="min-w-0 px-1 py-0.5">
-      <MessageAuthorHeading>H3</MessageAuthorHeading>
+      <AgentRowHeading
+        author={row.author} // [fork] H3 Author Names
+      />
       {/* Sent messages have no message id; citations name their turn item instead. */}
       <AssistantCitationSource
         messageId={MessageId.make(row.id)}
