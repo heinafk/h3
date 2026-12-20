@@ -36,6 +36,12 @@ html[data-theme-id="h3"]
   background: var(--h3-pane-line);
 }
 
+/* The composer's dark inset highlight reads as a second line under its top border. */
+html[data-theme-id="h3"]
+  :is([data-slot="composer-host"], [data-chat-composer-main-surface])::after {
+  box-shadow: none !important;
+}
+
 /* Overlays separate by a darker backdrop instead of a shadow. */
 html[data-theme-id="h3"]
   :is(
