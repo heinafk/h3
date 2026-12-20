@@ -8,6 +8,11 @@
   --trees-item-padding-x-override: var(--sidebar-row-content-inset);
   background: transparent;
 }
+/* Explorer: file names match thread titles. Set on the tree's host element, because Upstream's
+   :host rule inside the tree sets this override too and only a rule on the host itself beats it. */
+[data-h3-explorer] [data-file-browser-panel] file-tree-container {
+  --trees-font-size-override: 0.875rem;
+}
 
 /* Explorer: the tree's header row reads like the thread list's: search, then its icon buttons. */
 [data-h3-explorer] [data-surface-subheader] {
