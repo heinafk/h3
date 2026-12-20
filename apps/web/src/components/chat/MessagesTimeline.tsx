@@ -153,6 +153,7 @@ import { ThreadActivityAnnouncer } from "./ThreadActivityAnnouncer";
 import { useStableHandoffRuns, useIncrementalTimelineRows, useStableRows } from "./useTimelineRows";
 import type { AuthorNamesContext } from "../../h3/authorNames"; // [fork] H3 Author Names
 import { useAuthorNames } from "../../h3/useAuthorNames"; // [fork] H3 Author Names
+import { RowAlignmentPrototype } from "../../h3/RowAlignmentPrototype"; // [fork] PROTOTYPE row alignment
 import { useClientSettings } from "../../hooks/useSettings";
 
 function timelineListStateFor(identity: string): {
@@ -371,6 +372,8 @@ export function MessagesTimeline(props: MessagesTimelineProps) {
         {...find}
         liveFollowEnabled={!findOpen && props.liveFollowEnabled}
       />
+      {import.meta.env.DEV ? <RowAlignmentPrototype /> : null}{" "}
+      {/* [fork] PROTOTYPE row alignment */}
     </McpServerIconsProvider>
   );
 }
