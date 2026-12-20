@@ -73,3 +73,12 @@ html[data-theme-id="h3"]
   ) {
   border-radius: 8px !important;
 }
+/* Pseudo-element radii too: the composer paints its fill on ::before under an outline that follows
+   the capped radius, so an uncapped fill leaves a gap at the corners. */
+html[data-theme-id="h3"]
+  :is(
+    [class~="before:rounded-2xl"],
+    [class~="group-data-context-row/composer-surface:before:rounded-2xl"]
+  )::before {
+  border-radius: 8px !important;
+}
