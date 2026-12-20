@@ -30,7 +30,7 @@ export function Explorer() {
   const target = useShownThreadRouteTarget().shownTarget;
   // A thread switch renders the thread first; the tree follows in a later, interruptible render.
   const deferredTarget = useDeferredValue(target);
-  const [collapsed] = useExplorerCollapsed();
+  const collapsed = useExplorerCollapsed();
   useExplorerToggleCommand(enabled);
   const { paneRef, flexGrow, dividerProps } = useSplitPane<HTMLElement>({
     storageKey: EXPLORER_FRACTION_KEY,

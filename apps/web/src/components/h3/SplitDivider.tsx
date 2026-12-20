@@ -115,12 +115,12 @@ export function SplitDivider(
       role="separator"
       aria-orientation="horizontal"
       tabIndex={0}
-      className="group absolute inset-x-0 -bottom-1 z-40 h-2 cursor-row-resize touch-none select-none outline-none any-pointer-coarse:-bottom-2 any-pointer-coarse:h-4"
+      className="group absolute inset-x-0 -bottom-1 z-40 h-2 cursor-row-resize touch-none select-none outline-none any-pointer-coarse:h-4"
       {...props}
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border transition-[height,background-color] duration-150 group-hover:h-0.5 group-hover:bg-primary/60 group-focus-visible:h-0.5 group-focus-visible:bg-primary group-active:h-0.5 group-active:bg-primary"
+        className="pointer-events-none absolute inset-x-0 bottom-1 h-px bg-border transition-[height,background-color] duration-150 group-hover:h-0.5 group-hover:bg-primary/60 group-focus-visible:h-0.5 group-focus-visible:bg-primary group-active:h-0.5 group-active:bg-primary"
       />
     </div>
   );
