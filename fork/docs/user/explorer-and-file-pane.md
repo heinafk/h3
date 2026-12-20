@@ -18,7 +18,7 @@ The Explorer follows whichever thread is active, and refreshes when the agent ch
 
 ## Resize and collapse
 
-Drag the edge below the Explorer or the File Pane to resize it. Click the **Explorer** heading to collapse it to one line and give the thread list more room. Sizes and the collapsed state are remembered on each device.
+Drag the line below the Explorer or the File Pane to resize it. To give the thread list the whole sidebar, collapse the Explorer with **Toggle Explorer** (below); run it again to bring it back. Sizes and the collapsed state are remembered on each device.
 
 ## Toggle Explorer
 
