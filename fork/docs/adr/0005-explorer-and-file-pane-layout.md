@@ -1,6 +1,6 @@
 # 0005. Explorer and File Pane as an H3 layout around Upstream's file pieces
 
-- Status: proposed (design settled 2026-12-20; building needs its own approval)
+- Status: accepted (design settled and built 2026-12-20)
 - Date: 2026-12-20
 
 ## Context

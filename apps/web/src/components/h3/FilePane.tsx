@@ -94,7 +94,7 @@ export function FilePane(props: FilePaneProps) {
             onPendingChange={props.onPendingChange}
             selectedFilePending={props.pendingSurfaceIds.has(`file:${file.relativePath}`)}
             workspaceMutationId={props.workspaceMutationId}
-            fileExplorer={false}
+            showFileTree={false}
           />
         </Suspense>
       </div>

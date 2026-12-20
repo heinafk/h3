@@ -179,7 +179,7 @@ interface FilePreviewPanelProps {
   workspaceMutationId: string | null;
   // [fork] H3 File Pane: the sidebar's Explorer already shows this tree
   /** False hides the file tree beside a file, and its toggle; a folder still lists. */
-  fileExplorer?: boolean | undefined;
+  showFileTree?: boolean | undefined;
   // [/fork]
 }
 
@@ -1327,7 +1327,7 @@ function FilePreviewPanelContent({
   onPendingChange,
   selectedFilePending,
   workspaceMutationId,
-  fileExplorer = true, // [fork] H3 File Pane
+  showFileTree = true, // [fork] H3 File Pane
 }: FilePreviewPanelProps) {
   const relativePath =
     attachment === undefined ? resolveFilePreviewPath(requestedPath, cwd) : requestedPath;
@@ -1404,7 +1404,7 @@ function FilePreviewPanelContent({
   const [explorerOpen, setExplorerOpen] = useState(initialExplorerOpen);
   const [documentActionsSlot, setDocumentActionsSlot] = useState<HTMLElement | null>(null);
   const showExplorer =
-    (fileExplorer || previewPath === null) && // [fork] H3 File Pane: a folder still lists
+    (showFileTree || previewPath === null) && // [fork] H3 File Pane: a folder still lists
     shouldShowFileExplorer({
       relativePath: previewPath,
       explorerOpen,
@@ -1805,7 +1805,7 @@ function FilePreviewPanelContent({
           ) : null}
           {/* Document previews render their actions here instead of a second header row. */}
           <div ref={setDocumentActionsSlot} className="contents" />
-          {fileExplorer && !isHostFile && previewPath !== null ? ( // [fork] H3 File Pane
+          {showFileTree && !isHostFile && previewPath !== null ? ( // [fork] H3 File Pane
             <FileSurfaceAction
               label={explorerOpen ? gt`Hide file explorer` : gt`Show file explorer`}
               pressed={explorerOpen}
