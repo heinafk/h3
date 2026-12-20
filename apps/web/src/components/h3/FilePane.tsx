@@ -71,7 +71,7 @@ export function FilePane(props: FilePaneProps) {
       className="relative flex min-h-0 min-w-0 flex-1 basis-0"
       style={{ flexGrow: flexGrow }}
     >
-      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+      <div data-h3-file-pane-viewer className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <Suspense fallback={null}>
           <FilePreviewPanel
             key={`${threadRef.environmentId}:${props.workspaceRoot}`}

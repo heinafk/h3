@@ -81,6 +81,11 @@
 [data-h3-file-pane] [data-surface-subheader] {
   padding-inline-end: 2.75rem;
 }
+/* File Pane: viewer states with no header row (checking file access, access errors) keep their
+   message clear of the close button too. */
+[data-h3-file-pane-viewer] > :not(:has(> [data-surface-subheader])) {
+  padding-inline-end: 2.75rem;
+}
 
 /* File Pane: the root folder crumb repeats the chat header's project name. A root folder view
    keeps it, so the path is never empty. */
