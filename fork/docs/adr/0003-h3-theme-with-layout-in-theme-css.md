@@ -11,6 +11,7 @@ H3 wants its own look on every surface: a dark-first indigo-and-charcoal palette
 
 - H3's look is a new built-in theme, the **H3 Theme**, offered next to Upstream's themes. It is what a client shows when no theme has been picked yet. Saved choices are never migrated, and partial custom themes still take their missing colors from T3 Chat.
 - The compact, left-only, flat chat and the tight corner radius live in the H3 Theme's CSS. They use only Upstream's stable theme CSS hooks. Choosing another theme brings back Upstream's layout, so the theme is the layout choice.
+- The H3 Theme's borders and overlays (issue #42) need selectors the stable hooks do not offer: pane edges, the modal glass, backdrops, H3's own dividers, and the larger radius utilities that Tailwind inlines at build time. They live in an H3-owned stylesheet keyed on the theme's id, so they still follow the theme, but a copy of the H3 Theme does not carry them.
 - Hanken Grotesk is H3's default interface font, bundled with the app, separate from any theme, and Settings → Appearance can still override it.
 - Mobile gets the H3 Theme's colors only. It keeps Upstream's bubble layout and system font, because mobile does not run theme CSS.
 - Upstream's stock theme, which Rebrand would otherwise label "H3", is labelled **Classic** by a Rebrand rule, so only the H3 Theme is called "H3".

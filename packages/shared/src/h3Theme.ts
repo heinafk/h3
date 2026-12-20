@@ -135,8 +135,8 @@ const H3_LIGHT_COLORS: ThemeColors = {
 // Compact, flat, left-aligned chat for web and desktop. Only stable theme CSS hooks, and no
 // font sizes, so Settings -> Appearance keeps control of text size.
 const H3_CSS = `:root {
-  --radius: 0.25rem;
-  --control-radius: 0.25rem;
+  --radius: 8px;
+  --control-radius: 8px;
 }
 
 [data-message-role="user"] > * {

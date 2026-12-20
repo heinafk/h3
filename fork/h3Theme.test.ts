@@ -100,6 +100,29 @@ NodeTest.describe("H3 Theme", () => {
     }
   });
 
+  NodeTest.it("in dark, draws the pane lines dimmer than the border", () => {
+    const borders = NodeFS.readFileSync(
+      NodePath.join(ROOT, "apps/web/src/components/h3/h3ThemeBorders.css"),
+      "utf8",
+    );
+    const variable = /\.dark\s*\{[^}]*--h3-pane-line:\s*var\(--app-theme-([\w-]+)\)/.exec(
+      borders,
+    )?.[1];
+    const role = THEME_COLOR_ROLES.find(
+      (candidate) => candidate.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`) === variable,
+    );
+    NodeAssert.ok(role, `--h3-pane-line reads ${variable}, not a color role`);
+    const colors = getThemeColorsForAppearance(theme!, "dark")!;
+    for (const base of ["canvas", "sidebar"] as const) {
+      const contrast = (hex: string) =>
+        Math.abs(relativeLuminance(hex) - relativeLuminance(colors[base]));
+      NodeAssert.ok(contrast(colors[role]) < contrast(colors.border), `${role} vs ${base}`);
+      NodeAssert.ok(contrast(colors[role]) > 0, `${role} on ${base} is invisible`);
+    }
+    // A substring match on rounded-* also catches the sidebar's switched-off variants.
+    NodeAssert.doesNotMatch(borders, /\[class[*^$]=/);
+  });
+
   NodeTest.it("styles only stable theme CSS hooks and passes the theme CSS validator", () => {
     NodeAssert.notEqual(css, "");
     NodeAssert.ok(css.length <= THEME_CSS_MAX_LENGTH);
