@@ -5,6 +5,7 @@ import "@fontsource-variable/hanken-grotesk"; // [fork] H3 default interface fon
 import "@fontsource-variable/inter";
 import "./index.css";
 import "./components/h3/h3ThemeBorders.css"; // [fork] H3 Theme borders, after index.css
+import "./h3/h3Messages.css"; // [fork] H3 Theme message layout, after index.css
 
 import { trackKeyboardLayout } from "./keyboardLayout";
 import { hasCloudPublicConfig } from "./cloud/publicConfig";

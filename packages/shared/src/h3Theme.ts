@@ -146,16 +146,10 @@ const H3_CSS = `:root {
   max-width: 100%;
   justify-content: flex-start;
 }
-/* The tint rides on the app's own message fill, so guest and media-only bubbles keep theirs. */
+/* No fill, through the app's own message fill, so guest bubbles keep theirs. */
 [data-user-message-bubble] {
   width: 100%;
-  border-radius: 0 var(--radius) var(--radius) 0;
-  box-shadow: inset 2px 0 0 var(--app-theme-accent);
-  --message-surface: color-mix(in srgb, var(--app-theme-accent) 8%, transparent);
-}
-[data-user-message-bubble]:dir(rtl) {
-  border-radius: var(--radius) 0 0 var(--radius);
-  box-shadow: inset -2px 0 0 var(--app-theme-accent);
+  --message-surface: transparent;
 }
 [data-user-message-bubble] * {
   --message-surface: var(--app-theme-message-surface);
@@ -168,29 +162,7 @@ const H3_CSS = `:root {
   margin-inline-start: auto;
 }
 
-/* Author Names sit in a column left of the message, so every message's text starts at one edge.
-   A follow-up row's name stays hidden and out of flow, which leaves its column empty. */
-[data-timeline-row-kind] > :has(> [data-author-name]) {
-  display: grid;
-  grid-template-columns: 12ch minmax(0, 1fr);
-  column-gap: 0.75rem;
-}
-[data-timeline-row-kind] > :has(> [data-author-name]) > * {
-  grid-column: 2;
-  align-self: baseline;
-}
-[data-timeline-row-kind] > :has(> [data-author-name]) > [data-author-name]:not([data-author-follow-up]) {
-  grid-column: 1;
-  grid-row: 1;
-  justify-self: stretch;
-  max-width: none;
-  margin: 0;
-  text-align: end;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
+/* The Author Name column lives in apps/web/src/h3/h3Messages.css: it needs more than these hooks. */
 [data-timeline-row-kind="message"],
 [data-timeline-row-kind="assistant-meta"],
 [data-timeline-row-kind="proposed-plan"],
